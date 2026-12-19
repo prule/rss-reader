@@ -3,8 +3,7 @@ schema: spec-driven
 # Project context (optional)
 # This is shown to AI when creating artifacts.
 context: |
-  Conventions: follow `docs/constitution/` — principles, patterns, technologies,
-  documentation. Read its four index READMEs before creating artifacts. This
+  Conventions: follow the rules in `docs/rules/rules/` that `CLAUDE.md` loads. This
   block adds only what is specific to this product.
   (Restated because it is critical and easily got wrong: pnpm for everything —
   install, scripts, the relay worker. Never npm or yarn.)
@@ -42,12 +41,11 @@ context: |
     read/write seam, entry lists page incrementally, and counts are indexed
     `count()` queries. See docs/adr/0001-store-the-library-in-indexeddb-via-dexie.md.
 
-  Deliberate exceptions to the constitution defaults:
+  Deliberate exceptions to the rules:
   - One server-side piece: a minimal, stateless Cloudflare Worker feed relay
     (`relay/`) that fetches feed XML to work around browser CORS. It stores
     nothing and holds no user data — a scoped exception to "no backend".
-  - E2E uses Serenity/JS as the Screenplay implementation
-    (`patterns/screenplay.md` suggests starting hand-rolled).
+  - E2E uses Serenity/JS as the Screenplay implementation.
 
   Project specifics:
   - Native build scripts (esbuild, workerd, sharp) are approved via `allowBuilds`
@@ -85,7 +83,7 @@ rules:
     - Include a task to verify export/import round-trips after data-model changes.
     - Cover behavior with Vitest (units/components) and, for user-facing flows,
       Playwright acceptance tests in the Screenplay Pattern (Serenity/JS) — see
-      `docs/constitution/patterns/screenplay.md`.
+      `docs/rules/rules/testing.md`.
 
 # Per-operation guidance (optional)
 operations:

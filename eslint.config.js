@@ -13,7 +13,7 @@ export default tseslint.config(
       'dev-dist/**',
       'test-results/**',
       'playwright-report/**',
-      'docs/constitution/**', // vendored — see CLAUDE.md
+      'docs/rules/**', // vendored — see CLAUDE.md
       'RSS reader design/**', // reference design, kept as delivered
     ],
   },

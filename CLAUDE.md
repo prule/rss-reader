@@ -34,31 +34,44 @@ git config core.hooksPath .githooks
 
 ## Conventions
 
-Follow the engineering constitution in `docs/constitution/`:
+Follow the engineering rules, loaded here from `docs/rules/`. Say so before deviating.
 
-- `principles/README.md` — universal, apply always
-- `patterns/README.md` — conditional, check "when not to use this"
-- `technologies/README.md` — the default stack
-- `documentation/README.md` — what to document, and where
+@docs/rules/rules/core.md
+@docs/rules/rules/security.md
+@docs/rules/rules/operations.md
+@docs/rules/rules/testing.md
+@docs/rules/rules/docs.md
+@docs/rules/rules/stack.md
+@docs/rules/rules/subsystems.md
+@docs/rules/rules/web.md
+@docs/rules/rules/app.md
 
-Read the four index files at the start of a task. Open individual files when a
-decision turns on them. Say so before deviating.
-
-`docs/constitution/` is vendored from github.com/prule/principles — **never edit
-it here.** Change it upstream and pull.
+`docs/rules/` is vendored from github.com/prule/engineering-rules. **Never edit it here.** Change it upstream, then pull with `git subtree pull --prefix docs/rules https://github.com/prule/engineering-rules.git main --squash`. A PR that pulls it gets a merge commit, not a squash, so the `git-subtree-split` line survives for the next pull.
 
 ## Specs
 
 `openspec/` holds the specs and change proposals. Behaviour is specified before
-it is implemented — see `docs/constitution/documentation/specs.md`.
+it is implemented — see `docs.md` in the rules.
 
-## Deviations from the constitution
+## Deviations from the rules
 
 Deliberate, and recorded in `openspec/config.yaml`:
 
 - The `relay/` Worker is a scoped exception to "no backend": stateless, fetches
   feed XML around CORS, stores nothing.
-- E2E uses Serenity/JS rather than a hand-rolled Screenplay implementation
-  (`patterns/screenplay.md`).
+- E2E uses Serenity/JS for its Screenplay tests.
 
-None outstanding. CI enforces formatting, lint, types and unit tests.
+CI enforces formatting, lint, types and unit tests.
+
+## Not yet aligned with the rules
+
+These predate the switch to the engineering rules. They are gaps to close, not choices; do not copy them.
+
+- No `./run` script; CI calls the pnpm scripts directly.
+- No `renovate.json`, and `package.json` has version ranges (`^`), not exact pins.
+- No `sonar-project.properties`, duplication check or `pnpm audit`.
+- ESLint, not oxlint.
+- `.githooks`, not Husky and lint-staged.
+- `noUncheckedIndexedAccess` is off.
+- No `axe` check in the e2e journeys.
+- No About item or in-app feedback.
