@@ -16,3 +16,4 @@ npm-shrinkwrap.json
 
 # JetBrains IDE config — machine-local.
 .idea/
+logs/

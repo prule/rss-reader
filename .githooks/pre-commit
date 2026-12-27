@@ -2,6 +2,8 @@
 # Format staged files before committing.
 # This hook is convenience; CI is enforcement (it can be skipped with --no-verify).
 set -e
+# core.hooksPath makes git skip .git/hooks, where the VM's secret scan lives.
+if command -v devvm-secret-scan > /dev/null; then devvm-secret-scan || exit 1; fi
 
 staged=$(git diff --cached --name-only --diff-filter=ACMR)
 [ -z "$staged" ] && exit 0
