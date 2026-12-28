@@ -3,8 +3,8 @@
 - **build**: Gradle Kotlin DSL with the wrapper committed and every version in `gradle/libs.versions.toml`. `./run <task>` calls `./gradlew <task>`.
 - **format**: Spotless with ktfmt for Kotlin and google-java-format for Java.
 - **markdown**: Spotless `flexmark()` on `*.md`.
-- **lint**: detekt for Kotlin; Error Prone for Java. CPD fails at 100 duplicated tokens, excluding tests and generated code.
-- **null-safety**: Kotlin's own types, never `!!`. Java: JSpecify `@NullMarked` in every `package-info.java`, checked by NullAway at error level.
+- **lint**: detekt for Kotlin; Error Prone and PMD for Java. CPD fails at 100 duplicated tokens, excluding tests and generated code.
+- **null-safety**: Kotlin's types, never `!!`. Java: JSpecify `@NullMarked` in every `package-info.java`, with NullAway at error level.
 - **coverage**: JaCoCo XML from `./gradlew check`.
 
 ## JVM service
