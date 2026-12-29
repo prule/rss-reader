@@ -66,11 +66,13 @@ pnpm build             # type-checks, builds to dist/, generates the PWA service
 pnpm preview           # serve the production build locally
 ```
 
-- **App**: deployed to **Cloudflare Pages** (serve the built `dist/`). Set
+- **App**: <https://rss.vamonossoftware.com>, a custom domain on the **Cloudflare
+  Pages** project `rss-reader-pwa` (serve the built `dist/`). Set
   `VITE_RELAY_URL` to the deployed relay origin at build time (defaults to
   `/relay`).
 - **Relay**: `cd relay && wrangler deploy` — a standalone Cloudflare Worker,
-  deployed separately from Pages (not a Pages Function).
+  deployed separately from Pages (not a Pages Function). It only answers
+  browser origins listed in `ALLOWED_ORIGINS` in `relay/wrangler.toml`.
 
 ## Data
 
