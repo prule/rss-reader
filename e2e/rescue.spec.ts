@@ -5,6 +5,7 @@ import {
   LegacyPayload,
   RescueBackup,
   RescueOffer,
+  ReloadLibrary,
   SeedLibrary,
   StoredEntries,
 } from './screenplay/library';
@@ -65,7 +66,7 @@ describe('A library left by the pre-database build', () => {
       Navigate.to('/'),
       SeedLibrary.with({ nodes: [], entries: [] }),
       SeedLibrary.asLegacyPayload(LEGACY),
-      Navigate.reloadPage(),
+      ReloadLibrary.andWait(),
 
       // The offer appears, and the old library is NOT loaded — this is a rescue,
       // not a migration.
@@ -84,7 +85,7 @@ describe('A library left by the pre-database build', () => {
 
       // And the old key is gone, so nothing is offered a second time.
       Ensure.that(LegacyPayload.isStillStored(), equals(false)),
-      Navigate.reloadPage(),
+      ReloadLibrary.andWait(),
       Ensure.that(RescueOffer.isShowing(), equals(false)),
     );
   });
@@ -94,7 +95,7 @@ describe('A library left by the pre-database build', () => {
       Navigate.to('/'),
       SeedLibrary.with({ nodes: [], entries: [] }),
       SeedLibrary.asLegacyPayload(LEGACY),
-      Navigate.reloadPage(),
+      ReloadLibrary.andWait(),
 
       Ensure.that(offer, isVisible()),
       Click.on(discard),
@@ -103,7 +104,7 @@ describe('A library left by the pre-database build', () => {
       Ensure.that(LegacyPayload.isStillStored(), equals(false)),
       Ensure.that(StoredEntries.count(), equals(0)),
 
-      Navigate.reloadPage(),
+      ReloadLibrary.andWait(),
       Ensure.that(RescueOffer.isShowing(), equals(false)),
     );
   });
@@ -112,7 +113,7 @@ describe('A library left by the pre-database build', () => {
     await actor.attemptsTo(
       Navigate.to('/'),
       SeedLibrary.with({ nodes: [], entries: [] }),
-      Navigate.reloadPage(),
+      ReloadLibrary.andWait(),
       Ensure.that(RescueOffer.isShowing(), equals(false)),
       // The app came up normally rather than being blocked by an offer.
       Ensure.that(feedsHeading, isVisible()),
