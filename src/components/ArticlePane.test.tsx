@@ -49,6 +49,28 @@ describe('ArticlePane', () => {
     expect(screen.getByText('Safe body')).toBeInTheDocument();
   });
 
+  it('links to the original article', async () => {
+    useStore.getState().setSelEntry('e2');
+    render(<ArticlePane />);
+    await settle();
+    expect(screen.getByRole('link', { name: /Open original/ })).toHaveAttribute(
+      'href',
+      'https://example.com/e2',
+    );
+  });
+
+  it('offers no link when a stored one is not http(s)', async () => {
+    await seedLibrary({
+      nodes: sampleTree(),
+      entries: [entry('e3', 's_pl', { title: 'Hostile', link: 'javascript:alert(1)' })],
+    });
+    useStore.getState().setSelEntry('e3');
+    render(<ArticlePane />);
+    await settle();
+    expect(screen.getByRole('heading', { name: 'Hostile' })).toBeInTheDocument();
+    expect(screen.queryByText(/Open original/)).toBeNull();
+  });
+
   it('toggles read and bookmark from the pane', async () => {
     useStore.getState().setSelEntry('e2');
     render(<ArticlePane />);

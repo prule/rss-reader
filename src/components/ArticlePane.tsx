@@ -3,7 +3,7 @@ import { useStore } from '../store/store';
 import { node, tagsFor } from '../store/selectors';
 import { useEntry, useNodes } from '../hooks/useLibrary';
 import * as actions from '../store/actions';
-import { sanitizeHtml } from '../lib/sanitize';
+import { httpUrl, sanitizeHtml } from '../lib/sanitize';
 import { timeAgo } from '../lib/timeAgo';
 import { IconBookmark } from './icons';
 
@@ -23,6 +23,8 @@ export function ArticlePane() {
     );
   }
 
+  // Imported and previously stored entries never went through the feed parser's check.
+  const link = httpUrl(article.link);
   const feed = node(nodes, article.feedId);
   const tags = tagsFor(nodes, article.feedId);
   const ago = timeAgo(article.publishedAt);
@@ -60,9 +62,9 @@ export function ArticlePane() {
             </div>
           )}
 
-          {article.link && (
+          {link && (
             <div style={{ marginBottom: 'var(--space-4)' }}>
-              <a href={article.link} target="_blank" rel="noopener noreferrer">
+              <a href={link} target="_blank" rel="noopener noreferrer">
                 Open original ↗
               </a>
             </div>
