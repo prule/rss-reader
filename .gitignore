@@ -5,6 +5,7 @@ dev-dist
 *.local
 .DS_Store
 coverage
+.scannerwork
 playwright-report
 test-results
 .wrangler

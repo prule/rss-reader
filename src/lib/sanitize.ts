@@ -59,6 +59,11 @@ export function sanitizeHtml(dirty: string): string {
   });
 }
 
+/** The URL if it is absolute http(s), else null: a feed can supply `javascript:` links. */
+export function httpUrl(url: string | null): string | null {
+  return url && /^https?:\/\//i.test(url) ? url : null;
+}
+
 /** Plain-text preview derived from HTML: tags stripped, whitespace collapsed. */
 export function toSnippet(html: string, max = 220): string {
   const text = sanitizeHtml(html)

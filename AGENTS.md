@@ -11,7 +11,7 @@ for why, and for the accepted cost of not migrating pre-Dexie libraries.
 pnpm dev          # Vite dev server
 pnpm build        # tsc -b && vite build
 pnpm typecheck    # tsc -b --noEmit
-pnpm test         # Vitest, single run
+pnpm test         # Vitest, single run, writes coverage/lcov.info
 pnpm test:watch   # Vitest, watch mode
 pnpm test:e2e     # Playwright
 pnpm relay:dev    # wrangler dev relay/worker.ts
@@ -71,7 +71,7 @@ These predate the switch to the engineering rules. They are gaps to close, not c
 
 - No `./run` script; CI calls the pnpm scripts directly.
 - No `renovate.json`, and `package.json` has version ranges (`^`), not exact pins.
-- No `sonar-project.properties`, duplication check or `pnpm audit`.
+- No duplication check or `pnpm audit`.
 - ESLint, not oxlint.
 - `.githooks`, not Husky and lint-staged.
 - `noUncheckedIndexedAccess` is off.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sanitizeHtml, toSnippet } from './sanitize';
+import { httpUrl, sanitizeHtml, toSnippet } from './sanitize';
 
 describe('sanitizeHtml', () => {
   it('strips scripts and inline event handlers', () => {
@@ -32,5 +32,24 @@ describe('sanitizeHtml', () => {
     const long = '<p>' + 'a'.repeat(500) + '</p>';
     expect(toSnippet(long).endsWith('…')).toBe(true);
     expect(toSnippet(long).length).toBeLessThanOrEqual(220);
+  });
+});
+
+describe('httpUrl', () => {
+  it.each(['https://x.com/a?b=1', 'http://x.com', 'HTTPS://x.com/a'])('keeps %s', (url) => {
+    expect(httpUrl(url)).toBe(url);
+  });
+
+  it.each([
+    'javascript:alert(1)',
+    ' JaVaScRiPt:alert(1)',
+    'java\nscript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'file:///etc/passwd',
+    '/relative/path',
+    '',
+    null,
+  ])('rejects %j', (url) => {
+    expect(httpUrl(url)).toBeNull();
   });
 });

@@ -89,6 +89,18 @@ describe('parseFeed', () => {
     expect(parseFeed(noLink).items[0].sourceId).toBeTruthy();
   });
 
+  it('drops an RSS link that is not http(s), keeping it as the identity', () => {
+    const xml = `<rss><channel><item><title>T</title><link>javascript:alert(1)</link></item></channel></rss>`;
+    const item = parseFeed(xml).items[0];
+    expect(item.link).toBeNull();
+    expect(item.sourceId).toBe('javascript:alert(1)');
+  });
+
+  it('drops an Atom link that is not http(s)', () => {
+    const xml = ATOM.replace('https://quanta/sphere', 'javascript:alert(1)');
+    expect(parseFeed(xml).items[0].link).toBeNull();
+  });
+
   it('throws on malformed XML', () => {
     expect(() => parseFeed('<not-closed')).toThrow(FeedParseError);
   });

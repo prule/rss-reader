@@ -59,5 +59,11 @@ export default defineConfig({
     // Node 25+ has its own localStorage global, which hides jsdom's; switch it off.
     poolOptions: { forks: { execArgv: ['--no-webstorage'] } },
     include: ['src/**/*.{test,spec}.{ts,tsx}', 'relay/**/*.test.ts'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['lcovonly', 'text-summary'],
+      include: ['src/**/*.{ts,tsx}', 'relay/**/*.ts'],
+      exclude: ['**/*.test.{ts,tsx}', 'src/test/**'],
+    },
   },
 });
