@@ -49,6 +49,21 @@ async function nativePage(actor: UsesAbilities & AnswersQuestions): Promise<Page
   return await page.nativePage();
 }
 
+/** The entry list renders only once the app has opened its database. */
+async function libraryReady(page: Page): Promise<void> {
+  await page.locator('.list-scroll').waitFor();
+}
+
+/** Reload the app and wait for its library, so the next check cannot run too early. */
+export const ReloadLibrary = {
+  andWait: (): Interaction =>
+    Interaction.where(`#actor reloads the library`, async (actor) => {
+      const page = await nativePage(actor);
+      await page.reload();
+      await libraryReady(page);
+    }),
+};
+
 /**
  * Write a library into the app's own IndexedDB stores.
  *
@@ -59,6 +74,9 @@ export const SeedLibrary = {
   with: (data: SeedLibraryData): Interaction =>
     Interaction.where(`#actor seeds the library`, async (actor) => {
       const page = await nativePage(actor);
+      // Opening the database before the app has created its stores would create an
+      // empty one, with no stores to seed.
+      await libraryReady(page);
       await page.evaluate(
         async ([dbName, library]) => {
           const { nodes, entries } = library as SeedLibraryData;

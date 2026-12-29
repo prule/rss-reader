@@ -5,6 +5,7 @@ import { describe, it } from './screenplay/serenity';
 import {
   RenderedEntries,
   ScrollEntryList,
+  ReloadLibrary,
   SeedLibrary,
   StoredEntries,
   type SeedEntry,
@@ -64,11 +65,11 @@ describe('A library larger than one page', () => {
     await actor.attemptsTo(
       Navigate.to('/'),
       SeedLibrary.with(SEED),
-      Navigate.reloadPage(),
+      ReloadLibrary.andWait(),
 
       // Everything is stored, but only the first page is rendered.
       Ensure.that(StoredEntries.count(), equals(TOTAL)),
-      Ensure.that(RenderedEntries.count(), equals(PAGE)),
+      Wait.upTo(Duration.ofSeconds(10)).until(RenderedEntries.count(), equals(PAGE)),
       // The count is the full total, not the number on screen. The subtitle is
       // uppercased via CSS, so match the visible casing.
       Ensure.that(Text.of(subtitle), equals(`${TOTAL} ENTRIES`)),
@@ -91,7 +92,7 @@ describe('A library larger than one page', () => {
     await actor.attemptsTo(
       Navigate.to('/'),
       SeedLibrary.with(SEED),
-      Navigate.reloadPage(),
+      ReloadLibrary.andWait(),
 
       Click.on(unreadShortcut),
       Ensure.that(Text.of(unreadCount), equals(String(TOTAL))),
