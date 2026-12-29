@@ -1,7 +1,7 @@
 import { Ensure, equals, isPresent } from '@serenity-js/assertions';
 import { By, Click, Navigate, PageElement, Text } from '@serenity-js/web';
 import { describe, it } from './screenplay/serenity';
-import { SeedLibrary } from './screenplay/library';
+import { ReloadLibrary, SeedLibrary } from './screenplay/library';
 
 const SEED = {
   nodes: [
@@ -37,7 +37,7 @@ describe('Reading entries', () => {
       // into the stores it made, and the reload reads them back.
       Navigate.to('/'),
       SeedLibrary.with(SEED),
-      Navigate.reloadPage(),
+      ReloadLibrary.andWait(),
       Click.on(entryRow),
       Ensure.that(Text.of(articleHeading), equals('The mapmakers')),
       Click.on(markAllRead),

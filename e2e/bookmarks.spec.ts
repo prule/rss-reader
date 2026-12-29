@@ -1,7 +1,7 @@
 import { Ensure, isPresent, not } from '@serenity-js/assertions';
 import { By, Click, Enter, isVisible, Navigate, PageElement } from '@serenity-js/web';
 import { describe, it } from './screenplay/serenity';
-import { SeedLibrary } from './screenplay/library';
+import { ReloadLibrary, SeedLibrary } from './screenplay/library';
 
 const SEED = {
   nodes: [
@@ -51,7 +51,7 @@ describe('Bookmarks', () => {
     await actor.attemptsTo(
       Navigate.to('/'),
       SeedLibrary.with(SEED),
-      Navigate.reloadPage(),
+      ReloadLibrary.andWait(),
       Click.on(bookmarkButton),
       Click.on(bookmarksShortcut),
       Ensure.that(result, isVisible()),

@@ -1,7 +1,8 @@
 import { Ensure, equals, includes, isPresent } from '@serenity-js/assertions';
+import { Wait } from '@serenity-js/core';
 import { By, Click, ExecuteScript, isVisible, Navigate, PageElement, Text } from '@serenity-js/web';
 import { describe, it } from './screenplay/serenity';
-import { SeedLibrary } from './screenplay/library';
+import { ReloadLibrary, SeedLibrary } from './screenplay/library';
 
 const SEED = {
   nodes: [
@@ -50,12 +51,12 @@ describe('Offline behaviour', () => {
     await actor.attemptsTo(
       Navigate.to('/'),
       SeedLibrary.with(SEED),
-      Navigate.reloadPage(),
+      ReloadLibrary.andWait(),
       // Re-install the offline fetch shim after reload.
       ExecuteScript.sync(`window.fetch = () => Promise.reject(new Error('offline'));`),
 
       // Stored content is readable with no network.
-      Ensure.that(entryRow, isVisible()),
+      Wait.until(entryRow, isVisible()),
       Click.on(entryRow),
       Ensure.that(Text.of(PageElement.located(By.css('.article h2'))), equals('Stored offline')),
 
