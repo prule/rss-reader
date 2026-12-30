@@ -13,3 +13,5 @@ RSS reader design/
 
 # Generated
 pnpm-lock.yaml
+.agents/skills/
+.claude/skills/
