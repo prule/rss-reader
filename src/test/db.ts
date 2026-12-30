@@ -4,7 +4,7 @@
 // stub would need a contract test to be trustworthy, and this needs none.
 import { act, waitFor } from '@testing-library/react';
 import { db } from '../lib/db/db';
-import { toRow } from '../lib/db/rows';
+import { fromRow, toRow } from '../lib/db/rows';
 import { useStore } from '../store/store';
 import type { Entry, LibraryData, LibraryNode } from '../types';
 
@@ -50,7 +50,7 @@ export async function storedNodes(): Promise<LibraryNode[]> {
 
 export async function storedEntry(id: string): Promise<Entry | undefined> {
   const row = await db.entries.get(id);
-  return row ? { ...row, read: row.read === 1, marked: row.marked === 1 } : undefined;
+  return row ? fromRow(row) : undefined;
 }
 
 /** Markers the app shows while it is still reading from the database. */

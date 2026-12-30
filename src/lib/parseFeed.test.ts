@@ -108,4 +108,50 @@ describe('parseFeed', () => {
   it('throws on a well-formed non-feed document', () => {
     expect(() => parseFeed('<html><body>hi</body></html>')).toThrow(FeedParseError);
   });
+
+  it('extracts deduplicated categories and normalized media types from RSS 2.0', () => {
+    const xml = `<?xml version="1.0"?>
+<rss version="2.0"
+     xmlns:dc="http://purl.org/dc/elements/1.1/"
+     xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Mixed Feed</title>
+    <item>
+      <title>Episode 12</title>
+      <link>https://example.com/podcast/ep-12</link>
+      <guid>ep-12</guid>
+      <category>Podcast</category>
+      <category>podcast</category>
+      <category>Tech &amp;amp; AI</category>
+      <dc:subject>Audio</dc:subject>
+      <enclosure url="https://example.com/ep12.mp3" type="audio/mpeg; charset=utf-8" length="1234"/>
+      <media:content url="https://example.com/clip.mp4" medium="video" type="video/mp4"/>
+      <media:thumbnail url="https://example.com/thumb.jpg"/>
+    </item>
+  </channel>
+</rss>`;
+    const item = parseFeed(xml).items[0];
+    expect(item.categories).toEqual(['Podcast', 'Tech & AI', 'Audio']);
+    expect(item.mediaTypes).toEqual(['audio', 'video', 'image']);
+  });
+
+  it('extracts categories and enclosure media types from Atom 1.0', () => {
+    const xml = `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Atom Feed</title>
+  <entry>
+    <title>Whitepaper</title>
+    <link rel="alternate" href="https://example.com/papers/1"/>
+    <link rel="enclosure" type="application/pdf" href="https://example.com/papers/1.pdf"/>
+    <link rel="enclosure" type="audio/ogg" href="https://example.com/papers/1.ogg"/>
+    <id>urn:paper:1</id>
+    <category term="research" label="Research"/>
+    <category term="systems"/>
+    <category term="RESEARCH"/>
+  </entry>
+</feed>`;
+    const item = parseFeed(xml).items[0];
+    expect(item.categories).toEqual(['Research', 'systems']);
+    expect(item.mediaTypes).toEqual(['application/pdf', 'audio']);
+  });
 });

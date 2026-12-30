@@ -1,7 +1,13 @@
 import { useMemo, useRef } from 'react';
 import { useStore } from '../store/store';
-import { bookmarkTags, feedsUnder, node, tagsFor } from '../store/selectors';
-import { useBookmarks, useCountFor, useEntryPages, useNodes } from '../hooks/useLibrary';
+import { bookmarkTags, feedsUnder, node, selectedNodeId, tagsFor } from '../store/selectors';
+import {
+  useBookmarks,
+  useCountFor,
+  useEntryPages,
+  useFilteredCountFor,
+  useNodes,
+} from '../hooks/useLibrary';
 import * as actions from '../store/actions';
 import { timeAgo } from '../lib/timeAgo';
 import type { Entry, LibraryNode, Selection } from '../types';
@@ -21,8 +27,31 @@ function listTitle(sel: Selection, nodes: LibraryNode[]): string {
   if (sel.kind === 'all') return 'All Entries';
   if (sel.kind === 'unread') return 'Unread';
   if (sel.kind === 'bookmarks') return 'Bookmarks';
-  const n = node(nodes, sel.id);
+  const targetId = selectedNodeId(sel);
+  const n = targetId ? node(nodes, targetId) : undefined;
   return n ? n.name : 'All Entries';
+}
+
+function subtitleFor(
+  sel: Selection,
+  selectedNode: LibraryNode | undefined,
+  nodes: LibraryNode[],
+  shown: number,
+): string {
+  if (sel.kind === 'filtered') {
+    const noun = shown === 1 ? 'entry' : 'entries';
+    return `${shown} filtered ${noun}`;
+  }
+  if (selectedNode?.type === 'folder') {
+    return `${feedsUnder(nodes, selectedNode.id).length} feeds · ${shown} entries`;
+  }
+  return `${shown} entries`;
+}
+
+function emptyMessageFor(sel: Selection): string {
+  if (sel.kind === 'bookmarks') return 'No bookmarks match these tags and keywords.';
+  if (sel.kind === 'filtered') return 'No filtered entries for this feed.';
+  return 'Nothing here yet.';
 }
 
 export function EntryList() {
@@ -45,12 +74,14 @@ export function EntryList() {
   const title = listTitle(s.sel, nodes);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const selectedNode = s.sel.kind === 'node' ? node(nodes, s.sel.id) : undefined;
+  const targetId = selectedNodeId(s.sel);
+  const selectedNode = targetId ? node(nodes, targetId) : undefined;
+  const activeFeedId = selectedNode?.type === 'feed' ? selectedNode.id : null;
+  const filteredCount = useFilteredCountFor(activeFeedId);
+  const showFeedTabs = Boolean(activeFeedId && (filteredCount > 0 || s.sel.kind === 'filtered'));
+
   const shown = bookmarkMode ? filteredBookmarks.length : (total ?? list.length);
-  const subtitle =
-    selectedNode && selectedNode.type === 'folder'
-      ? `${feedsUnder(nodes, selectedNode.id).length} feeds · ${shown} entries`
-      : `${shown} entries`;
+  const subtitle = subtitleFor(s.sel, selectedNode, nodes, shown);
 
   const onScroll = () => {
     if (bookmarkMode || paged.loading || paged.atEnd) return;
@@ -113,7 +144,17 @@ export function EntryList() {
             </div>
           </div>
         ) : (
-          <div className="list-subtitle">{subtitle}</div>
+          <div className="list-subrow">
+            <div className="list-subtitle">{subtitle}</div>
+            {showFeedTabs && activeFeedId && (
+              <FeedViewTabs
+                mode={s.sel.kind === 'filtered' ? 'filtered' : 'entries'}
+                filteredCount={filteredCount}
+                onEntries={() => s.selectNode(activeFeedId)}
+                onFiltered={() => s.selectFiltered(activeFeedId)}
+              />
+            )}
+          </div>
         )}
       </div>
 
@@ -123,9 +164,7 @@ export function EntryList() {
         ))}
 
         {list.length === 0 && !paged.loading && (
-          <div className="empty">
-            {bookmarkMode ? 'No bookmarks match these tags and keywords.' : 'Nothing here yet.'}
-          </div>
+          <div className="empty">{emptyMessageFor(s.sel)}</div>
         )}
 
         {!bookmarkMode && paged.loading && (
@@ -141,6 +180,39 @@ export function EntryList() {
         )}
       </div>
     </section>
+  );
+}
+
+function FeedViewTabs({
+  mode,
+  filteredCount,
+  onEntries,
+  onFiltered,
+}: Readonly<{
+  mode: 'entries' | 'filtered';
+  filteredCount: number;
+  onEntries: () => void;
+  onFiltered: () => void;
+}>) {
+  return (
+    <fieldset className="feed-view-tabs" aria-label="Feed view">
+      <button
+        type="button"
+        className={`chip${mode === 'entries' ? ' on' : ''}`}
+        aria-pressed={mode === 'entries'}
+        onClick={onEntries}
+      >
+        Entries
+      </button>
+      <button
+        type="button"
+        className={`chip${mode === 'filtered' ? ' on' : ''}`}
+        aria-pressed={mode === 'filtered'}
+        onClick={onFiltered}
+      >
+        Filtered ({filteredCount})
+      </button>
+    </fieldset>
   );
 }
 

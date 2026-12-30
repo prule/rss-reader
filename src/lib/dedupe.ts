@@ -1,8 +1,9 @@
 // Merge freshly-parsed items into the stored entries for a feed. New items are
 // appended; items whose identity already exists are skipped, so existing read
 // and bookmark state is preserved across refreshes.
-import type { Entry } from '../types';
+import type { Entry, FeedFilters } from '../types';
 import type { ParsedItem } from './parseFeed';
+import { matchesFeedFilters } from './feedFilters';
 import { makeId } from './id';
 
 export interface MergeResult {
@@ -10,8 +11,8 @@ export interface MergeResult {
   added: number;
 }
 
-export function toEntry(item: ParsedItem, feedId: string): Entry {
-  return {
+export function toEntry(item: ParsedItem, feedId: string, filtered = false): Entry {
+  const entry: Entry = {
     id: makeId('e'),
     feedId,
     title: item.title,
@@ -24,19 +25,25 @@ export function toEntry(item: ParsedItem, feedId: string): Entry {
     read: false,
     marked: false,
   };
+  if (item.categories.length > 0) entry.categories = item.categories;
+  if (item.mediaTypes.length > 0) entry.mediaTypes = item.mediaTypes;
+  if (filtered) entry.filtered = true;
+  return entry;
 }
 
 export function mergeFeedEntries(
   existing: Entry[],
   items: ParsedItem[],
   feedId: string,
+  filters?: FeedFilters,
 ): MergeResult {
   const seen = new Set(existing.filter((e) => e.feedId === feedId).map((e) => e.guid));
   const additions: Entry[] = [];
   for (const item of items) {
     if (seen.has(item.sourceId)) continue; // already stored, keep its state
     seen.add(item.sourceId); // also guards duplicates within one document
-    additions.push(toEntry(item, feedId));
+    const filtered = !matchesFeedFilters(item, filters);
+    additions.push(toEntry(item, feedId, filtered));
   }
   return { entries: existing.concat(additions), added: additions.length };
 }

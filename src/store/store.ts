@@ -2,11 +2,13 @@
 // src/lib/db/repository.ts — see openspec/specs/library-persistence. Keeping the
 // two apart is what lets a read-toggle write one row instead of the whole store.
 import { create } from 'zustand';
-import type { FeedForm, Selection } from '../types';
+import type { FeedFilters, FeedForm, Selection } from '../types';
 import type { DiscoveredFeed } from '../lib/relay';
+import type { FeedPreview } from '../lib/feeds';
+import { emptyFeedFilters } from '../lib/feedFilters';
 
 /** Which step the add-feed dialog is showing. */
-export type AddPhase = 'input' | 'choosing' | 'none';
+export type AddPhase = 'input' | 'choosing' | 'none' | 'preview';
 
 /** How far along opening the local database is. */
 export type DbStatus = 'loading' | 'ready' | 'unavailable';
@@ -28,11 +30,13 @@ export interface AppState {
   dropRoot: boolean;
   showAddFeed: boolean;
   form: FeedForm;
-  // Discovery step of the add-feed dialog (transient; never persisted).
+  // Discovery / preview step of the add-feed dialog (transient; never persisted).
   addPhase: AddPhase;
   discovering: boolean;
   candidates: DiscoveredFeed[];
   selectedUrls: string[];
+  preview: FeedPreview | null;
+  previewFilters: FeedFilters;
   query: string;
   activeTags: string[];
   toast: string;
@@ -53,6 +57,7 @@ export interface AppState {
   selectUnread: () => void;
   selectBookmarks: () => void;
   selectNode: (id: string) => void;
+  selectFiltered: (feedId: string) => void;
   setSelEntry: (id: string | null) => void;
 
   // Hover / tree ui
@@ -75,9 +80,11 @@ export interface AppState {
   closeAddFeed: () => void;
   setForm: (patch: Partial<FeedForm>) => void;
 
-  // Add-feed discovery step
+  // Add-feed discovery & preview steps
   setDiscovering: (v: boolean) => void;
   showCandidates: (candidates: DiscoveredFeed[]) => void;
+  showPreview: (preview: FeedPreview) => void;
+  setPreviewFilters: (filters: FeedFilters) => void;
   showNoneFound: () => void;
   toggleCandidate: (url: string) => void;
   backToInput: () => void;
@@ -97,6 +104,15 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
 const emptyForm = (): FeedForm => ({ url: '', name: '', parent: '' });
 
+const idleAddState = () => ({
+  addPhase: 'input' as AddPhase,
+  discovering: false,
+  candidates: [] as DiscoveredFeed[],
+  selectedUrls: [] as string[],
+  preview: null as FeedPreview | null,
+  previewFilters: emptyFeedFilters(),
+});
+
 export const useStore = create<AppState>((set) => ({
   dbStatus: 'loading',
   storageNotice: '',
@@ -114,6 +130,8 @@ export const useStore = create<AppState>((set) => ({
   discovering: false,
   candidates: [],
   selectedUrls: [],
+  preview: null,
+  previewFilters: emptyFeedFilters(),
   query: '',
   activeTags: [],
   toast: '',
@@ -132,6 +150,8 @@ export const useStore = create<AppState>((set) => ({
   selectUnread: () => set((s) => ({ sel: { kind: 'unread' }, listEpoch: s.listEpoch + 1 })),
   selectBookmarks: () => set((s) => ({ sel: { kind: 'bookmarks' }, listEpoch: s.listEpoch + 1 })),
   selectNode: (id) => set((s) => ({ sel: { kind: 'node', id }, listEpoch: s.listEpoch + 1 })),
+  selectFiltered: (feedId) =>
+    set((s) => ({ sel: { kind: 'filtered', feedId }, listEpoch: s.listEpoch + 1 })),
   setSelEntry: (id) => set({ selEntry: id }),
 
   setHover: (id) => set((s) => (s.hoverId === id ? s : { hoverId: id })),
@@ -146,42 +166,34 @@ export const useStore = create<AppState>((set) => ({
   setDropRoot: (v) => set((s) => (s.dropRoot === v ? s : { dropRoot: v, dropId: null })),
   endDrag: () => set({ dragId: null, dropId: null, dropRoot: false }),
 
-  openAddFeed: () =>
-    set({
-      showAddFeed: true,
-      addPhase: 'input',
-      discovering: false,
-      candidates: [],
-      selectedUrls: [],
-    }),
-  closeAddFeed: () =>
-    set({
-      showAddFeed: false,
-      form: emptyForm(),
-      addPhase: 'input',
-      discovering: false,
-      candidates: [],
-      selectedUrls: [],
-    }),
+  openAddFeed: () => set({ showAddFeed: true, ...idleAddState() }),
+  closeAddFeed: () => set({ showAddFeed: false, form: emptyForm(), ...idleAddState() }),
   setForm: (patch) => set((s) => ({ form: { ...s.form, ...patch } })),
 
   setDiscovering: (v) => set({ discovering: v }),
   showCandidates: (candidates) =>
     set({
+      ...idleAddState(),
       addPhase: 'choosing',
-      discovering: false,
       candidates,
       selectedUrls: candidates.map((c) => c.url), // default: all selected
     }),
-  showNoneFound: () =>
-    set({ addPhase: 'none', discovering: false, candidates: [], selectedUrls: [] }),
+  showPreview: (preview) =>
+    set({
+      addPhase: 'preview',
+      discovering: false,
+      preview,
+      previewFilters: emptyFeedFilters(),
+    }),
+  setPreviewFilters: (previewFilters) => set({ previewFilters }),
+  showNoneFound: () => set({ ...idleAddState(), addPhase: 'none' }),
   toggleCandidate: (url) =>
     set((s) => ({
       selectedUrls: s.selectedUrls.includes(url)
         ? s.selectedUrls.filter((u) => u !== url)
         : s.selectedUrls.concat([url]),
     })),
-  backToInput: () => set({ addPhase: 'input', candidates: [], selectedUrls: [] }),
+  backToInput: () => set(idleAddState()),
 
   setQuery: (q) => set({ query: q }),
   toggleTag: (tag) =>

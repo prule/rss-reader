@@ -149,3 +149,44 @@ describe('incremental loading', () => {
     await waitFor(() => expect(screen.queryAllByTestId(/^entry-/)).toHaveLength(0));
   });
 });
+
+describe('filtered feed view', () => {
+  it('excludes filtered entries from normal view and shows them in the feed Filtered tab', async () => {
+    await seedLibrary({
+      nodes: sampleTree(),
+      entries: [
+        entry('e_ok', 's_ars', { title: 'Wanted Tech Story', publishedAt: 200 }),
+        entry('e_filt', 's_ars', {
+          title: 'Filtered Sponsored Post',
+          publishedAt: 150,
+          filtered: true,
+        }),
+      ],
+    });
+    useStore.getState().selectNode('s_ars');
+    render(<EntryList />);
+    await settle();
+
+    // Normal feed view shows only the wanted entry and displays the Filtered (1) tab.
+    expect(screen.getByText('Wanted Tech Story')).toBeInTheDocument();
+    expect(screen.queryByText('Filtered Sponsored Post')).not.toBeInTheDocument();
+    const filteredTab = screen.getByRole('button', { name: 'Filtered (1)' });
+    expect(filteredTab).toBeInTheDocument();
+
+    // Switch to Filtered view.
+    fireEvent.click(filteredTab);
+    await settle();
+    expect(screen.getByText('Filtered Sponsored Post')).toBeInTheDocument();
+    expect(screen.queryByText('Wanted Tech Story')).not.toBeInTheDocument();
+
+    // Opening a filtered entry works and marks it read.
+    fireEvent.click(screen.getByTestId('entry-e_filt'));
+    await settle();
+    await eventually(async () => expect((await storedEntry('e_filt'))!.read).toBe(true));
+
+    // Switch back to Entries tab.
+    fireEvent.click(screen.getByRole('button', { name: 'Entries' }));
+    await settle();
+    expect(screen.getByText('Wanted Tech Story')).toBeInTheDocument();
+  });
+});

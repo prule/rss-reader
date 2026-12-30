@@ -78,9 +78,16 @@ export function flatten(nodes: LibraryNode[]): FlatRow[] {
   return out;
 }
 
+/** The node id targeted by a selection, if any (`node` or `filtered`). */
+export function selectedNodeId(sel: Selection): string | null {
+  if (sel.kind === 'node') return sel.id;
+  if (sel.kind === 'filtered') return sel.feedId;
+  return null;
+}
+
 export function unreadFor(nodes: LibraryNode[], entries: Entry[], id: string): number {
   const feeds = feedsUnder(nodes, id);
-  return entries.filter((e) => !e.read && feeds.includes(e.feedId)).length;
+  return entries.filter((e) => !e.read && !e.filtered && feeds.includes(e.feedId)).length;
 }
 
 /** The entries shown for the current selection, applying bookmark search. */
@@ -91,10 +98,13 @@ export function visibleEntries(
   query: string,
   activeTags: string[],
 ): Entry[] {
-  if (sel.kind === 'unread') return entries.filter((e) => !e.read);
+  if (sel.kind === 'unread') return entries.filter((e) => !e.read && !e.filtered);
   if (sel.kind === 'node') {
     const feeds = feedsUnder(nodes, sel.id);
-    return entries.filter((e) => feeds.includes(e.feedId));
+    return entries.filter((e) => !e.filtered && feeds.includes(e.feedId));
+  }
+  if (sel.kind === 'filtered') {
+    return entries.filter((e) => Boolean(e.filtered) && e.feedId === sel.feedId);
   }
   if (sel.kind === 'bookmarks') {
     const q = query.trim().toLowerCase();
@@ -109,7 +119,7 @@ export function visibleEntries(
         return hay.includes(q);
       });
   }
-  return entries; // all
+  return entries.filter((e) => !e.filtered); // all
 }
 
 /** Distinct hierarchy tags present across all bookmarked entries. */

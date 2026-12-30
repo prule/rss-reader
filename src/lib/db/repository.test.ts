@@ -264,6 +264,8 @@ describe('merging refreshed items', () => {
     publishedAt: 500,
     snippet: 's',
     body: '<p>s</p>',
+    categories: [] as string[],
+    mediaTypes: [] as string[],
   });
 
   it('adds only items whose guid is not already stored', async () => {
@@ -301,6 +303,57 @@ describe('merging refreshed items', () => {
 
   it('is a no-op for an empty batch', async () => {
     expect(await repo.mergeFeedItems('s1', [], db)).toBe(0);
+  });
+
+  it('stores filtered items instead of deleting them and excludes them from normal views', async () => {
+    const noisy = [
+      { ...item('g_keep', 'Rust release'), categories: ['Tech'], mediaTypes: [] },
+      { ...item('g_mute', 'Sponsored podcast'), categories: ['Sponsored'], mediaTypes: ['audio'] },
+    ];
+    const filters = {
+      includeCategories: [],
+      muteCategories: ['Sponsored'],
+      includeAuthors: [],
+      muteAuthors: [],
+      includeUrlSections: [],
+      muteUrlSections: [],
+      includeMediaTypes: [],
+      muteMediaTypes: ['audio'],
+      includeKeywords: [],
+      muteKeywords: [],
+    };
+
+    const visibleAdded = await repo.mergeFeedItems('s1', noisy, db, filters);
+    expect(visibleAdded).toBe(1);
+    expect(await db.entries.count()).toBe(2);
+
+    // Normal views and counts exclude the filtered entry.
+    expect(await repo.countAll(db)).toBe(1);
+    expect(await repo.countUnread(db)).toBe(1);
+    expect(await repo.countUnreadIn(['s1'], db)).toBe(1);
+    expect(
+      (await repo.entriesFor({ kind: 'all' }, 50, null, undefined, db)).entries.map((e) => e.guid),
+    ).toEqual(['g_keep']);
+    expect(
+      (await repo.entriesFor({ kind: 'node', id: 's1' }, 50, null, ['s1'], db)).entries.map(
+        (e) => e.guid,
+      ),
+    ).toEqual(['g_keep']);
+
+    // Filtered view and count return the filtered entry.
+    expect(await repo.countFilteredIn('s1', db)).toBe(1);
+    expect(await repo.countFor({ kind: 'filtered', feedId: 's1' }, undefined, db)).toBe(1);
+    const filteredPage = await repo.entriesFor(
+      { kind: 'filtered', feedId: 's1' },
+      50,
+      null,
+      undefined,
+      db,
+    );
+    expect(filteredPage.entries.map((e) => e.guid)).toEqual(['g_mute']);
+    expect(filteredPage.entries[0].filtered).toBe(true);
+    expect(filteredPage.entries[0].categories).toEqual(['Sponsored']);
+    expect(filteredPage.entries[0].mediaTypes).toEqual(['audio']);
   });
 });
 

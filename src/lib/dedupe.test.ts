@@ -11,6 +11,8 @@ const item = (sourceId: string, title = sourceId): ParsedItem => ({
   sourceId,
   body: `<p>${title}</p>`,
   snippet: title,
+  categories: [],
+  mediaTypes: [],
 });
 
 describe('mergeFeedEntries', () => {

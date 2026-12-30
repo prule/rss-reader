@@ -13,18 +13,27 @@ export type Flag = 0 | 1;
 /** A node exactly as stored. Identical to the domain type — nodes need no mapping. */
 export type NodeRow = LibraryNode;
 
-/** An entry as stored: `read` and `marked` are flags, everything else is verbatim. */
-export interface EntryRow extends Omit<Entry, 'read' | 'marked'> {
+/** An entry as stored: `read`, `marked`, and `filtered` are flags, everything else is verbatim. */
+export interface EntryRow extends Omit<Entry, 'read' | 'marked' | 'filtered'> {
   read: Flag;
   marked: Flag;
+  filtered: Flag;
 }
 
 export const flag = (v: boolean): Flag => (v ? 1 : 0);
 
 export function toRow(entry: Entry): EntryRow {
-  return { ...entry, read: flag(entry.read), marked: flag(entry.marked) };
+  return {
+    ...entry,
+    read: flag(entry.read),
+    marked: flag(entry.marked),
+    filtered: flag(Boolean(entry.filtered)),
+  };
 }
 
 export function fromRow(row: EntryRow): Entry {
-  return { ...row, read: row.read === 1, marked: row.marked === 1 };
+  const { filtered, ...rest } = row;
+  const entry: Entry = { ...rest, read: row.read === 1, marked: row.marked === 1 };
+  if (filtered === 1) entry.filtered = true;
+  return entry;
 }

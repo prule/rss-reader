@@ -5,7 +5,7 @@ import { useCallback, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Entry, LibraryNode, Selection } from '../types';
 import * as repo from '../lib/db/repository';
-import { feedsUnder } from '../store/selectors';
+import { feedsUnder, selectedNodeId } from '../store/selectors';
 
 /**
  * The tree. `undefined` while the first query is in flight — the shell uses that
@@ -40,12 +40,20 @@ export function useUnreadFor(nodes: LibraryNode[], id: string): number {
   return useLiveQuery(() => repo.countUnreadIn(feedIds), [key]) ?? 0;
 }
 
+/** Filtered entry count for a single feed — drives the Filtered tab badge. */
+export function useFilteredCountFor(feedId: string | null): number {
+  return (
+    useLiveQuery(() => (feedId ? repo.countFilteredIn(feedId) : Promise.resolve(0)), [feedId]) ?? 0
+  );
+}
+
 /** The total a view's header shows: every matching entry, not just the loaded ones. */
 export function useCountFor(sel: Selection, nodes: LibraryNode[]): number | undefined {
   const feedIds = sel.kind === 'node' ? feedsUnder(nodes, sel.id) : undefined;
+  const scopeId = selectedNodeId(sel) ?? '';
   return useLiveQuery(
     () => repo.countFor(sel, feedIds),
-    [sel.kind, sel.kind === 'node' ? sel.id : '', (feedIds ?? []).join(',')],
+    [sel.kind, scopeId, (feedIds ?? []).join(',')],
   );
 }
 
@@ -85,7 +93,8 @@ export function useEntryPages(
 ): EntryPage {
   const feedIds = sel.kind === 'node' ? feedsUnder(nodes, sel.id) : undefined;
   const feedKey = (feedIds ?? []).join(',');
-  const selKey = `${sel.kind}:${sel.kind === 'node' ? sel.id : ''}:${feedKey}:${epoch}`;
+  const scopeId = selectedNodeId(sel) ?? '';
+  const selKey = `${sel.kind}:${scopeId}:${feedKey}:${epoch}`;
 
   // How many pages have been asked for, tagged with the selection they belong to.
   // Tagging lets the count fall back to one page by pure derivation when the

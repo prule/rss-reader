@@ -2,7 +2,9 @@
 // relay client, the parser, and the merge over the store.
 import { useStore } from '../store/store';
 import { fetchFeedText, discoverFeeds, type DiscoveredFeed } from './relay';
-import { parseFeed } from './parseFeed';
+import { parseFeed, type ParsedItem } from './parseFeed';
+import { analyzeFeed, hasActiveFilters, type FeedAnalysis } from './feedFilters';
+import type { FeedFilters } from '../types';
 import * as repo from './db/repository';
 import * as actions from '../store/actions';
 
@@ -26,7 +28,7 @@ export async function refreshFeed(feedId: string): Promise<number> {
   const parsed = parseFeed(xml); // throws on malformed — caller keeps entries
   // Merging happens inside the database: only genuinely new items are written, so
   // a refresh costs what it adds rather than rewriting the feed's entries.
-  const added = await repo.mergeFeedItems(feedId, parsed.items);
+  const added = await repo.mergeFeedItems(feedId, parsed.items, undefined, feed.filters);
   // Stamp the last-successful-fetch time (reached only when fetch + parse succeed).
   await repo.markFetched(feedId, Date.now());
   return added;
@@ -51,14 +53,22 @@ async function commitSubscription(
   parent: string | null,
   items: ParsedItems | null,
   fetchFailed: boolean,
+  filters?: FeedFilters,
 ): Promise<string | null> {
   const s = useStore.getState();
-  const feedId = await actions.addFeedNode(title, url, parent);
+  const activeFilters = hasActiveFilters(filters) ? filters : undefined;
+  const feedId = await actions.addFeedNode(title, url, parent, activeFilters);
   if (!feedId) return null; // the write failed and has already been reported
   if (items) {
-    const added = await repo.mergeFeedItems(feedId, items);
+    const { added, filtered } = await repo.mergeFeedItemsDetailed(
+      feedId,
+      items,
+      undefined,
+      activeFilters,
+    );
     await repo.markFetched(feedId, Date.now());
-    s.say(`Added ${title} — ${added} ${added === 1 ? 'entry' : 'entries'}`);
+    const base = `Added ${title} — ${added} ${added === 1 ? 'entry' : 'entries'}`;
+    s.say(filtered > 0 ? `${base} (${filtered} filtered)` : base);
   } else if (fetchFailed) {
     s.say(`Added ${title}, but couldn't fetch it yet — try Refresh`);
   } else {
@@ -92,6 +102,90 @@ export async function subscribeFeed(input: SubscribeInput): Promise<string | nul
   if (!title) title = url ? hostFrom(url) : 'Untitled feed';
 
   return await commitSubscription(title, url, input.parent, items, fetchFailed);
+}
+
+/** Preview data fetched for a feed before subscribing. */
+export interface FeedPreview {
+  url: string;
+  title: string;
+  items: ParsedItem[];
+  analysis: FeedAnalysis;
+}
+
+/** Outcome of previewing an input URL before subscribing. */
+export type PreviewResult =
+  | { kind: 'empty' }
+  | { kind: 'preview'; preview: FeedPreview }
+  | { kind: 'discovered'; candidates: DiscoveredFeed[] }
+  | { kind: 'none-found' }
+  | { kind: 'error' };
+
+/**
+ * Fetch and analyze a feed URL for previewing and configuring ingestion filters.
+ * Falls back to discovery when the URL is a website rather than a direct feed.
+ */
+export async function previewFromInput(input: SubscribeInput): Promise<PreviewResult> {
+  const url = input.url.trim();
+  const name = input.name.trim();
+  if (!url) return { kind: 'empty' };
+
+  try {
+    const parsed = parseFeed(await fetchFeedText(url));
+    const title = name || parsed.title || hostFrom(url);
+    return {
+      kind: 'preview',
+      preview: {
+        url,
+        title,
+        items: parsed.items,
+        analysis: analyzeFeed(parsed.items),
+      },
+    };
+  } catch {
+    // Not a direct feed; try site discovery.
+  }
+
+  try {
+    const candidates = await discoverFeeds(url);
+    return candidates.length > 0 ? { kind: 'discovered', candidates } : { kind: 'none-found' };
+  } catch {
+    return { kind: 'error' };
+  }
+}
+
+export type PreviewUrlResult = { ok: true; preview: FeedPreview } | { ok: false; reason: string };
+
+/** Fetch and analyze a specific feed URL (such as a discovered candidate). */
+export async function previewFeedUrl(
+  url: string,
+  fallbackTitle?: string,
+): Promise<PreviewUrlResult> {
+  try {
+    const parsed = parseFeed(await fetchFeedText(url));
+    return {
+      ok: true,
+      preview: {
+        url,
+        title: parsed.title || fallbackTitle || hostFrom(url),
+        items: parsed.items,
+        analysis: analyzeFeed(parsed.items),
+      },
+    };
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : 'Could not fetch or parse feed';
+    return { ok: false, reason };
+  }
+}
+
+/** Subscribe to a feed that was already fetched in the preview step, applying filters. */
+export async function subscribeFromPreview(
+  preview: FeedPreview,
+  name: string,
+  parent: string | null,
+  filters: FeedFilters,
+): Promise<string | null> {
+  const title = name.trim() || preview.title || hostFrom(preview.url);
+  return await commitSubscription(title, preview.url, parent, preview.items, false, filters);
 }
 
 /** Outcome of the smart add flow: subscribed directly, discovered feeds to choose from, or nothing. */

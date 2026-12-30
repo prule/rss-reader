@@ -105,7 +105,9 @@ interface TreeRowProps {
 function TreeRow({ node: n, depth, nodes, dragData }: TreeRowProps) {
   const s = useStore();
   const unread = useUnreadFor(nodes, n.id);
-  const selected = s.sel.kind === 'node' && s.sel.id === n.id;
+  const selected =
+    (s.sel.kind === 'node' && s.sel.id === n.id) ||
+    (s.sel.kind === 'filtered' && s.sel.feedId === n.id);
   const hovered = s.hoverId === n.id;
   const renaming = s.renamingId === n.id;
   const bg = selected ? SEL_BG : s.dropId === n.id ? DROP_BG : hovered ? HOVER_BG : 'transparent';

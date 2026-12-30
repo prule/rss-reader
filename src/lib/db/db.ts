@@ -11,7 +11,7 @@ import type { EntryRow, NodeRow } from './rows';
 export const DB_NAME = 'rss-reader-pwa';
 
 /** Bumped only by a forward-only `version(n).upgrade()` block below. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export class LibraryDb extends Dexie {
   nodes!: EntityTable<NodeRow, 'id'>;
@@ -19,7 +19,7 @@ export class LibraryDb extends Dexie {
 
   constructor(name: string = DB_NAME) {
     super(name);
-    this.version(SCHEMA_VERSION).stores({
+    this.version(1).stores({
       nodes: 'id, parentId',
       // The compound indexes are what make an ordered page walkable with
       // `.limit()`: a Dexie collection from `anyOf` or a bare `read` equality
@@ -38,6 +38,36 @@ export class LibraryDb extends Dexie {
         'guid',
       ].join(', '),
     });
+
+    this.version(SCHEMA_VERSION)
+      .stores({
+        nodes: 'id, parentId',
+        entries: [
+          'id',
+          'feedId',
+          'publishedAt',
+          '[feedId+publishedAt]',
+          '[read+publishedAt]',
+          '[marked+publishedAt]',
+          '[filtered+publishedAt]',
+          '[filtered+read+publishedAt]',
+          '[feedId+filtered+publishedAt]',
+          '[feedId+filtered]',
+          '[filtered+read]',
+          'filtered',
+          'read',
+          'marked',
+          'guid',
+        ].join(', '),
+      })
+      .upgrade((tx) =>
+        tx
+          .table('entries')
+          .toCollection()
+          .modify((row: Partial<EntryRow>) => {
+            row.filtered ??= 0;
+          }),
+      );
   }
 }
 

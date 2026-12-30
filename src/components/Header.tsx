@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import type { LibraryNode } from '../types';
 import { RefreshCw } from 'lucide-react';
 import { useStore } from '../store/store';
-import { ancestors, node, feedCount } from '../store/selectors';
+import { ancestors, node, feedCount, selectedNodeId } from '../store/selectors';
 import { useNodes } from '../hooks/useLibrary';
 import * as actions from '../store/actions';
 import { readLibrary } from '../lib/db/repository';
@@ -15,12 +15,14 @@ function crumbFor(sel: ReturnType<typeof useStore.getState>['sel'], nodes: Libra
   if (sel.kind === 'all') return 'All Entries';
   if (sel.kind === 'unread') return 'Unread';
   if (sel.kind === 'bookmarks') return 'Bookmarks';
-  const n = node(nodes, sel.id);
+  const targetId = selectedNodeId(sel);
+  const n = targetId ? node(nodes, targetId) : undefined;
   if (!n) return 'All Entries';
-  return ancestors(nodes, n.id)
+  const parts = ancestors(nodes, n.id)
     .map((a) => a.name)
-    .concat([n.name])
-    .join('  ›  ');
+    .concat([n.name]);
+  if (sel.kind === 'filtered') parts.push('Filtered');
+  return parts.join('  ›  ');
 }
 
 export function Header() {
