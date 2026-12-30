@@ -85,6 +85,60 @@ describe('JSON round-trip through the database', () => {
     expect((await repo.entryById('e2'))!.read).toBe(false);
     expect(await repo.countUnread()).toBe(2);
   });
+
+  it('preserves feed filters and entry categories, media types, and filtered state', async () => {
+    const nodes = sampleTree();
+    const ars = nodes.find((n) => n.id === 's_ars')!;
+    ars.filters = {
+      includeCategories: ['Tech'],
+      muteCategories: ['Sponsored'],
+      includeAuthors: [],
+      muteAuthors: [],
+      includeUrlSections: [],
+      muteUrlSections: ['/podcast'],
+      includeMediaTypes: [],
+      muteMediaTypes: ['audio'],
+      includeKeywords: [],
+      muteKeywords: ['ad'],
+    };
+    await seedLibrary({
+      nodes,
+      entries: [
+        entry('e_keep', 's_ars', {
+          title: 'Kept story',
+          categories: ['Tech'],
+          mediaTypes: ['image'],
+        }),
+        entry('e_filt', 's_ars', {
+          title: 'Sponsored podcast',
+          categories: ['Sponsored'],
+          mediaTypes: ['audio'],
+          filtered: true,
+        }),
+      ],
+    });
+
+    const exported = buildJSON(await repo.readLibrary());
+    await resetLibrary();
+    await repo.replaceLibrary(fromJSON(exported));
+
+    const restoredArs = (await repo.nodeById('s_ars'))!;
+    expect(restoredArs.filters).toEqual(ars.filters);
+
+    const kept = (await repo.entryById('e_keep'))!;
+    expect(kept.categories).toEqual(['Tech']);
+    expect(kept.mediaTypes).toEqual(['image']);
+    expect(kept.filtered).toBeUndefined();
+
+    const filtered = (await repo.entryById('e_filt'))!;
+    expect(filtered.categories).toEqual(['Sponsored']);
+    expect(filtered.mediaTypes).toEqual(['audio']);
+    expect(filtered.filtered).toBe(true);
+
+    expect(await repo.countAll()).toBe(1);
+    expect(await repo.countUnread()).toBe(1);
+    expect(await repo.countFilteredIn('s_ars')).toBe(1);
+  });
 });
 
 describe('CSV round-trip through the database', () => {

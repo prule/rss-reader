@@ -1,3 +1,4 @@
+import Dexie from 'dexie';
 import { afterEach, describe, expect, it } from 'vitest';
 import { LibraryDb, SCHEMA_VERSION } from './db';
 import { flag, fromRow, toRow } from './rows';
@@ -43,6 +44,12 @@ describe('schema', () => {
         '[feedId+publishedAt]',
         '[read+publishedAt]',
         '[marked+publishedAt]',
+        '[filtered+publishedAt]',
+        '[filtered+read+publishedAt]',
+        '[feedId+filtered+publishedAt]',
+        '[feedId+filtered]',
+        '[filtered+read]',
+        'filtered',
         'read',
         'marked',
         'guid',
@@ -100,5 +107,51 @@ describe('flag queries are index-driven', () => {
     expect(marked.map((r) => r.id)).toEqual(['e1']);
 
     expect(await opened.entries.where('read').equals(0).count()).toBe(2);
+  });
+});
+
+describe('schema v1 to v2 upgrade', () => {
+  it('upgrades existing v1 entries in place with filtered=0 while preserving read and marked', async () => {
+    const name = 'schema-v1-upgrade';
+    const legacy = new Dexie(name);
+    legacy.version(1).stores({
+      nodes: 'id, parentId',
+      entries:
+        'id, feedId, publishedAt, [feedId+publishedAt], [read+publishedAt], [marked+publishedAt], read, marked, guid',
+    });
+    await legacy.open();
+    await legacy.table('nodes').add({
+      id: 's1',
+      type: 'feed',
+      name: 'Feed 1',
+      parentId: null,
+      collapsed: false,
+      url: 'https://example.com/feed.xml',
+    });
+    await legacy.table('entries').add({
+      id: 'e1',
+      feedId: 's1',
+      title: 'Old item',
+      author: 'Alice',
+      link: 'https://example.com/1',
+      guid: 'g1',
+      publishedAt: 1000,
+      snippet: 'old',
+      body: '<p>old</p>',
+      read: 1,
+      marked: 1,
+    });
+    legacy.close();
+
+    opened = await open(name);
+    expect(opened.verno).toBe(2);
+
+    const row = (await opened.entries.get('e1'))!;
+    expect(row.filtered).toBe(0);
+    expect(row.read).toBe(1);
+    expect(row.marked).toBe(1);
+
+    // Indexed queries using the new v2 filtered index find the upgraded entry.
+    expect(await opened.entries.where('filtered').equals(0).count()).toBe(1);
   });
 });

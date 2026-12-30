@@ -27,7 +27,7 @@
 | B-9  | A broken feed is visible, with the reason                     | To do  |     |
 | B-17 | The reader knows when they are offline                        | To do  |     |
 | B-10 | The library does not grow forever                             | To do  |     |
-| B-20 | A reader can filter noisy feeds on the way in                 | To do  |     |
+| B-20 | A reader can filter noisy feeds on the way in                 | Done   | #8  |
 | B-21 | A reader can mute or highlight entries in one click           | To do  |     |
 | B-22 | Duplicate stories across feeds appear once                    | To do  |     |
 | B-23 | A reader can browse a topic across all feeds                  | To do  |     |

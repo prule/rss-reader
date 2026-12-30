@@ -36,6 +36,9 @@ export interface SeedEntry {
   body: string;
   read: boolean;
   marked: boolean;
+  categories?: string[];
+  mediaTypes?: string[];
+  filtered?: boolean;
 }
 
 export interface SeedLibraryData {
@@ -99,7 +102,12 @@ export const SeedLibrary = {
             entryStore.clear();
             for (const node of nodes) nodeStore.put(node);
             for (const entry of entries) {
-              entryStore.put({ ...entry, read: entry.read ? 1 : 0, marked: entry.marked ? 1 : 0 });
+              entryStore.put({
+                ...entry,
+                read: entry.read ? 1 : 0,
+                marked: entry.marked ? 1 : 0,
+                filtered: entry.filtered ? 1 : 0,
+              });
             }
           });
 

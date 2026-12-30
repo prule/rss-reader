@@ -13,10 +13,13 @@ import {
   addFromInput,
   addSelectedFeeds,
   hostFrom,
+  previewFromInput,
   refreshAll,
   refreshFeed,
   subscribeFeed,
+  subscribeFromPreview,
 } from './feeds';
+import { emptyFeedFilters } from './feedFilters';
 import { useStore } from '../store/store';
 import { feed } from '../test/fixtures';
 import { node } from '../store/selectors';
@@ -256,5 +259,88 @@ describe('refresh staleness gating', () => {
     mockFetch.mockRejectedValue(new Error('down'));
     await refreshAll({ force: false });
     expect(node(await storedNodes(), 's1')!.fetchedAt).toBeUndefined();
+  });
+});
+
+describe('preview and ingestion filtering', () => {
+  const MIXED_RSS = `<rss version="2.0"><channel><title>Daily Tech</title>
+    <item>
+      <title>Kernel update</title>
+      <link>https://daily.example/tech/kernel</link>
+      <guid>k1</guid>
+      <author>Alice</author>
+      <category>Tech</category>
+      <pubDate>Wed, 10 Sep 2025 12:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Sponsored Podcast</title>
+      <link>https://daily.example/podcast/ep1</link>
+      <guid>p1</guid>
+      <author>Bob</author>
+      <category>Sponsored</category>
+      <enclosure url="https://daily.example/ep1.mp3" type="audio/mpeg"/>
+      <pubDate>Mon, 08 Sep 2025 12:00:00 GMT</pubDate>
+    </item>
+  </channel></rss>`;
+
+  it('previews a feed with cadence and facets without modifying the library', async () => {
+    mockFetch.mockResolvedValueOnce(MIXED_RSS);
+    const res = await previewFromInput({
+      url: 'https://daily.example/feed.xml',
+      name: '',
+      parent: null,
+    });
+    expect(res.kind).toBe('preview');
+    if (res.kind !== 'preview') return;
+    expect(res.preview.title).toBe('Daily Tech');
+    expect(res.preview.analysis.itemCount).toBe(2);
+    expect(res.preview.analysis.categories.map((c) => c.value)).toEqual(['Sponsored', 'Tech']);
+    expect(res.preview.analysis.authors.map((a) => a.value)).toEqual(['Alice', 'Bob']);
+    expect(res.preview.analysis.urlSections.map((s) => s.value)).toEqual(['/podcast', '/tech']);
+    expect(res.preview.analysis.mediaTypes.map((m) => m.value)).toEqual(['audio']);
+    expect(await storedNodes()).toHaveLength(0);
+  });
+
+  it('subscribes from preview with filters and applies them on subsequent refreshes', async () => {
+    mockFetch.mockResolvedValueOnce(MIXED_RSS);
+    const res = await previewFromInput({
+      url: 'https://daily.example/feed.xml',
+      name: '',
+      parent: null,
+    });
+    if (res.kind !== 'preview') throw new Error('expected preview');
+
+    const filters = { ...emptyFeedFilters(), muteCategories: ['Sponsored'] };
+    const feedId = await subscribeFromPreview(res.preview, 'Daily Tech', null, filters);
+    expect(feedId).toBeTruthy();
+
+    const lib = await stored();
+    const feedNode = lib.nodes.find((n) => n.id === feedId)!;
+    expect(feedNode.filters).toEqual(filters);
+    expect(lib.entries.filter((e) => !e.filtered).map((e) => e.guid)).toEqual(['k1']);
+    expect(lib.entries.filter((e) => e.filtered).map((e) => e.guid)).toEqual(['p1']);
+    expect(useStore.getState().toast).toContain('1 filtered');
+
+    // A later refresh applies the saved filter rules to new incoming entries.
+    mockFetch.mockResolvedValueOnce(`<rss version="2.0"><channel><title>Daily Tech</title>
+      <item><title>New Sponsored Ad</title><link>https://daily.example/ads/2</link><guid>ad2</guid><category>Sponsored</category></item>
+      <item><title>New Tech Story</title><link>https://daily.example/tech/2</link><guid>k2</guid><category>Tech</category></item>
+    </channel></rss>`);
+    const addedVisible = await refreshFeed(feedId!);
+    expect(addedVisible).toBe(1);
+
+    const after = await stored();
+    expect(
+      after.entries
+        .filter((e) => !e.filtered)
+        .map((e) => e.guid)
+        .sort(),
+    ).toEqual(['k1', 'k2']);
+    expect(
+      after.entries
+        .filter((e) => e.filtered)
+        .map((e) => e.guid)
+        .sort(),
+    ).toEqual(['ad2', 'p1']);
   });
 });

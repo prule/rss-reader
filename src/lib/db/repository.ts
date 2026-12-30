@@ -8,12 +8,13 @@
 //   - A write costs what it changes. Toggling one entry updates one row; a
 //     change spanning several rows runs in one transaction so it cannot land
 //     half-applied.
-import type { Entry, LibraryData, LibraryNode, Selection } from '../../types';
+import type { Entry, FeedFilters, LibraryData, LibraryNode, Selection } from '../../types';
 import { db, type LibraryDb } from './db';
 import { flag, fromRow, toRow, type EntryRow } from './rows';
 import { makeId } from '../id';
 import type { ParsedItem } from '../parseFeed';
 import { toEntry } from '../dedupe';
+import { hasActiveFilters, matchesFeedFilters } from '../feedFilters';
 
 /** Page size for the incremental entry list. */
 export const PAGE_SIZE = 50;
@@ -91,9 +92,12 @@ export async function addFeed(
   url: string,
   parentId: string | null,
   database: LibraryDb = db,
+  filters?: FeedFilters,
 ): Promise<string> {
   const id = makeId('s');
-  await database.nodes.add({ id, type: 'feed', name, parentId, collapsed: false, url });
+  const node: LibraryNode = { id, type: 'feed', name, parentId, collapsed: false, url };
+  if (hasActiveFilters(filters)) node.filters = filters;
+  await database.nodes.add(node);
   return id;
 }
 
@@ -153,13 +157,17 @@ export async function deleteNode(id: string, database: LibraryDb = db): Promise<
 function matching(sel: Selection, feedIds: string[] | undefined, database: LibraryDb) {
   switch (sel.kind) {
     case 'unread':
-      return database.entries.where('read').equals(flag(false));
+      return database.entries.where('[filtered+read]').equals([flag(false), flag(false)]);
     case 'bookmarks':
       return database.entries.where('marked').equals(flag(true));
     case 'node':
-      return database.entries.where('feedId').anyOf(feedIds ?? []);
+      return database.entries
+        .where('[feedId+filtered]')
+        .anyOf((feedIds ?? []).map((id) => [id, flag(false)]));
+    case 'filtered':
+      return database.entries.where('[feedId+filtered]').equals([sel.feedId, flag(true)]);
     case 'all':
-      return database.entries.toCollection();
+      return database.entries.where('filtered').equals(flag(false));
   }
 }
 
@@ -178,24 +186,35 @@ export function countFor(
 }
 
 export function countAll(database: LibraryDb = db): Promise<number> {
-  return database.entries.count();
+  return database.entries.where('filtered').equals(flag(false)).count();
 }
 
 export function countUnread(database: LibraryDb = db): Promise<number> {
-  return database.entries.where('read').equals(flag(false)).count();
+  return database.entries
+    .where('[filtered+read]')
+    .equals([flag(false), flag(false)])
+    .count();
 }
 
 export function countMarked(database: LibraryDb = db): Promise<number> {
   return database.entries.where('marked').equals(flag(true)).count();
 }
 
-/** Unread entries among a set of feeds — the sidebar's per-node badge. */
+/** Unread entries among a set of feeds — the sidebar's per-node badge (excludes filtered). */
 export async function countUnreadIn(feedIds: string[], database: LibraryDb = db): Promise<number> {
   if (feedIds.length === 0) return 0;
   return database.entries
-    .where('feedId')
-    .anyOf(feedIds)
+    .where('[feedId+filtered]')
+    .anyOf(feedIds.map((id) => [id, flag(false)]))
     .filter((r) => r.read === 0)
+    .count();
+}
+
+/** Filtered entries for a single feed. */
+export function countFilteredIn(feedId: string, database: LibraryDb = db): Promise<number> {
+  return database.entries
+    .where('[feedId+filtered]')
+    .equals([feedId, flag(true)])
     .count();
 }
 
@@ -240,27 +259,32 @@ export async function entriesFor(
 }
 
 /**
- * One index range to walk: the index name plus the key prefix that scopes it.
- * `null` prefix means the bare `publishedAt` index (the All Entries view).
+ * One index range to walk: the compound index name plus the key prefix that
+ * scopes it ahead of `publishedAt`.
  */
 interface Leg {
   index: string;
-  prefix: string | number | null;
+  prefix: (string | number)[];
 }
 
 /** The index leg(s) a selection's dated entries live on. */
 function legsFor(sel: Selection, feedIds: string[] | undefined): Leg[] {
   switch (sel.kind) {
     case 'unread':
-      return [{ index: '[read+publishedAt]', prefix: flag(false) }];
+      return [{ index: '[filtered+read+publishedAt]', prefix: [flag(false), flag(false)] }];
     case 'bookmarks':
-      return [{ index: '[marked+publishedAt]', prefix: flag(true) }];
+      return [{ index: '[marked+publishedAt]', prefix: [flag(true)] }];
     // `anyOf` collections cannot be ordered, so a folder becomes one leg per
     // descendant feed, merged below.
     case 'node':
-      return (feedIds ?? []).map((feedId) => ({ index: '[feedId+publishedAt]', prefix: feedId }));
+      return (feedIds ?? []).map((feedId) => ({
+        index: '[feedId+filtered+publishedAt]',
+        prefix: [feedId, flag(false)],
+      }));
+    case 'filtered':
+      return [{ index: '[feedId+filtered+publishedAt]', prefix: [sel.feedId, flag(true)] }];
     case 'all':
-      return [{ index: 'publishedAt', prefix: null }];
+      return [{ index: '[filtered+publishedAt]', prefix: [flag(false)] }];
   }
 }
 
@@ -310,7 +334,7 @@ async function tieGroup(
   want: number,
   database: LibraryDb,
 ): Promise<EntryRow[]> {
-  const key = leg.prefix == null ? cursor.publishedAt : [leg.prefix, cursor.publishedAt];
+  const key = [...leg.prefix, cursor.publishedAt];
   const rows = await database.entries
     .where(leg.index)
     .equals(key)
@@ -332,19 +356,17 @@ function olderThan(
 ): Promise<EntryRow[]> {
   if (want <= 0) return Promise.resolve([]);
   const open = ceiling === Infinity;
-  const where = database.entries.where(leg.index);
-  const collection =
-    leg.prefix == null
-      ? open
-        ? where.belowOrEqual(Number.MAX_SAFE_INTEGER)
-        : where.below(ceiling)
-      : where.between(
-          [leg.prefix, -Infinity],
-          [leg.prefix, open ? Infinity : ceiling],
-          true,
-          open, // include the upper bound only when it is unbounded
-        );
-  return collection.reverse().limit(want).toArray();
+  return database.entries
+    .where(leg.index)
+    .between(
+      [...leg.prefix, -Infinity],
+      [...leg.prefix, open ? Infinity : ceiling],
+      true,
+      open, // include the upper bound only when it is unbounded
+    )
+    .reverse()
+    .limit(want)
+    .toArray();
 }
 
 /**
@@ -385,7 +407,9 @@ async function undatedPage(
  */
 function undatedLegs(sel: Selection, feedIds: string[] | undefined, database: LibraryDb) {
   if (sel.kind === 'node') {
-    return (feedIds ?? []).map((feedId) => database.entries.where('feedId').equals(feedId));
+    return (feedIds ?? []).map((feedId) =>
+      database.entries.where('[feedId+filtered]').equals([feedId, flag(false)]),
+    );
   }
   return [matching(sel, feedIds, database)];
 }
@@ -420,10 +444,11 @@ export async function patchEntry(
   patch: Partial<Entry>,
   database: LibraryDb = db,
 ): Promise<void> {
-  const { read, marked, ...rest } = patch;
+  const { read, marked, filtered, ...rest } = patch;
   const row: Partial<EntryRow> = { ...rest };
   if (read !== undefined) row.read = flag(read);
   if (marked !== undefined) row.marked = flag(marked);
+  if (filtered !== undefined) row.filtered = flag(filtered);
   await database.entries.update(id, row);
 }
 
@@ -462,29 +487,59 @@ export async function addEntries(entries: Entry[], database: LibraryDb = db): Pr
   await database.entries.bulkPut(entries.map(toRow));
 }
 
+export interface MergeItemsResult {
+  /** Newly added non-filtered entries. */
+  added: number;
+  /** Newly added entries marked as filtered. */
+  filtered: number;
+}
+
+/**
+ * Merge freshly-parsed items into a feed, returning counts for both visible
+ * and filtered additions after deduplication.
+ */
+export async function mergeFeedItemsDetailed(
+  feedId: string,
+  items: ParsedItem[],
+  database: LibraryDb = db,
+  filters?: FeedFilters,
+): Promise<MergeItemsResult> {
+  if (items.length === 0) return { added: 0, filtered: 0 };
+  return database.transaction('rw', database.entries, async () => {
+    const stored = await database.entries.where('feedId').equals(feedId).toArray();
+    const seen = new Set(stored.map((r) => r.guid));
+    const additions: Entry[] = [];
+    let added = 0;
+    let filtered = 0;
+    for (const item of items) {
+      if (seen.has(item.sourceId)) continue; // already stored, keep its state
+      seen.add(item.sourceId); // also guards duplicates within one document
+      const isFiltered = !matchesFeedFilters(item, filters);
+      if (isFiltered) {
+        filtered += 1;
+      } else {
+        added += 1;
+      }
+      additions.push(toEntry(item, feedId, isFiltered));
+    }
+    if (additions.length > 0) await database.entries.bulkAdd(additions.map(toRow));
+    return { added, filtered };
+  });
+}
+
 /**
  * Merge freshly-parsed items into a feed, skipping any whose `guid` is already
- * stored so existing read and bookmark state survives a refresh. Returns how
- * many were new.
+ * stored so existing read and bookmark state survives a refresh.
+ * Returns the number of newly stored non-filtered entries.
  */
 export async function mergeFeedItems(
   feedId: string,
   items: ParsedItem[],
   database: LibraryDb = db,
+  filters?: FeedFilters,
 ): Promise<number> {
-  if (items.length === 0) return 0;
-  return database.transaction('rw', database.entries, async () => {
-    const stored = await database.entries.where('feedId').equals(feedId).toArray();
-    const seen = new Set(stored.map((r) => r.guid));
-    const additions: Entry[] = [];
-    for (const item of items) {
-      if (seen.has(item.sourceId)) continue; // already stored, keep its state
-      seen.add(item.sourceId); // also guards duplicates within one document
-      additions.push(toEntry(item, feedId));
-    }
-    if (additions.length > 0) await database.entries.bulkAdd(additions.map(toRow));
-    return additions.length;
-  });
+  const { added } = await mergeFeedItemsDetailed(feedId, items, database, filters);
+  return added;
 }
 
 // ---------------------------------------------------------------------------

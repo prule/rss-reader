@@ -2,6 +2,20 @@
 
 export type NodeType = 'folder' | 'feed';
 
+/** Per-feed ingestion filter rules applied to incoming entries. */
+export interface FeedFilters {
+  includeCategories: string[];
+  muteCategories: string[];
+  includeAuthors: string[];
+  muteAuthors: string[];
+  includeUrlSections: string[];
+  muteUrlSections: string[];
+  includeMediaTypes: string[];
+  muteMediaTypes: string[];
+  includeKeywords: string[];
+  muteKeywords: string[];
+}
+
 /** A node in the navigation tree: a folder or a feed. */
 export interface LibraryNode {
   id: string;
@@ -14,6 +28,8 @@ export interface LibraryNode {
   url?: string;
   /** Epoch ms of this feed's last successful fetch. Absent = never fetched. */
   fetchedAt?: number;
+  /** Optional ingestion filter rules. Present on feeds when configured. */
+  filters?: FeedFilters;
 }
 
 /** A single feed entry, normalized from RSS/Atom (or created by the mock). */
@@ -34,11 +50,21 @@ export interface Entry {
   body: string;
   read: boolean;
   marked: boolean;
+  /** Normalized category/tag labels parsed from the feed item. */
+  categories?: string[];
+  /** Normalized media/enclosure types parsed from the feed item (e.g. audio, video, image). */
+  mediaTypes?: string[];
+  /** True when the entry was filtered out on ingestion by its feed's filter rules. */
+  filtered?: boolean;
 }
 
 /** What the entry list is currently showing. */
 export type Selection =
-  { kind: 'all' } | { kind: 'unread' } | { kind: 'bookmarks' } | { kind: 'node'; id: string };
+  | { kind: 'all' }
+  | { kind: 'unread' }
+  | { kind: 'bookmarks' }
+  | { kind: 'node'; id: string }
+  | { kind: 'filtered'; feedId: string };
 
 /** The add-feed dialog form. */
 export interface FeedForm {

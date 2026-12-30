@@ -5,10 +5,10 @@
 // A rejected write never pretends to have succeeded — the spec requires the
 // failure be surfaced, not swallowed (library-persistence, "Storage is
 // unavailable or full").
-import type { LibraryData, LibraryNode, Selection } from '../types';
+import type { FeedFilters, LibraryData, LibraryNode, Selection } from '../types';
 import * as repo from '../lib/db/repository';
 import { useStore } from './store';
-import { feedsUnder, isDescendant, node } from './selectors';
+import { feedsUnder, isDescendant, node, selectedNodeId } from './selectors';
 
 const QUOTA_HINT = 'Could not save — storage is full. Export a backup to be safe';
 const WRITE_HINT = 'Could not save that change — export a backup to be safe';
@@ -83,8 +83,9 @@ export async function addFeedNode(
   name: string,
   url: string,
   parentId: string | null,
+  filters?: FeedFilters,
 ): Promise<string | undefined> {
-  const res = await write(() => repo.addFeed(name, url, parentId));
+  const res = await write(() => repo.addFeed(name, url, parentId, undefined, filters));
   if (!res.ok) return undefined;
   useStore.getState().selectNode(res.value);
   return res.value;
@@ -107,7 +108,9 @@ export async function deleteNode(id: string): Promise<void> {
   const res = await write(() => repo.deleteNode(id));
   if (!res.ok) return;
   const { sel, selectAll } = useStore.getState();
-  if (sel.kind === 'node' && sel.id === id) selectAll();
+  if (selectedNodeId(sel) === id) {
+    selectAll();
+  }
 }
 
 /**
