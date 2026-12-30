@@ -13,6 +13,7 @@
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "verify": "pnpm format:check && pnpm lint && pnpm build && pnpm test && pnpm test:e2e",
     "relay:dev": "wrangler dev relay/worker.ts",
     "typecheck": "tsc -b --noEmit",
     "format": "prettier --write .",

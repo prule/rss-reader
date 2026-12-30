@@ -7,6 +7,8 @@ for why, and for the accepted cost of not migrating pre-Dexie libraries.
 
 ## Commands
 
+Use `./run <task>`: `setup` (once per clone), `dev`, `build`, `test` and `verify`. Before reporting work as done, run `./run verify`, then `sonar-check`. The scripts behind them, for a single step:
+
 ```bash
 pnpm dev          # Vite dev server
 pnpm build        # tsc -b && vite build
@@ -16,7 +18,7 @@ pnpm test:watch   # Vitest, watch mode
 pnpm test:e2e     # Playwright
 pnpm relay:dev    # wrangler dev relay/worker.ts
 pnpm format       # Prettier, write
-pnpm format:check # Prettier, check only (what CI runs)
+pnpm format:check # Prettier, check only
 pnpm lint         # ESLint
 pnpm lint:fix     # ESLint, autofix
 ```
@@ -24,17 +26,13 @@ pnpm lint:fix     # ESLint, autofix
 pnpm is pinned in `package.json` (`packageManager`), Node in `.node-version`.
 Always pnpm — never npm or yarn.
 
-Formatting is automatic: a pre-commit hook formats staged files, and CI runs
-`format:check`. Never hand-format. `core.hooksPath` is local git config and is
-**not** carried by a clone — run this once per clone:
-
-```bash
-git config core.hooksPath .githooks
-```
+Formatting is automatic: a pre-commit hook formats staged files, and CI
+checks them. Never hand-format. `core.hooksPath` is local git config and is
+**not** carried by a clone — `./run setup` sets it.
 
 ## Conventions
 
-Follow the engineering rules, loaded here from `docs/rules/`. Say so before deviating.
+Follow the engineering rules, loaded here from `docs/rules/`, and the steps in `docs/process.md` for every change. Say so before deviating.
 
 If your tool does not expand the `@` lines below, open and read each of those files before you start.
 
@@ -47,6 +45,7 @@ If your tool does not expand the `@` lines below, open and read each of those fi
 @docs/rules/rules/subsystems.md
 @docs/rules/rules/web.md
 @docs/rules/rules/app.md
+@docs/process.md
 
 `docs/rules/` is vendored from github.com/prule/engineering-rules. **Never edit it here.** Change it upstream, then pull with `git subtree pull --prefix docs/rules https://github.com/prule/engineering-rules.git main --squash`. A PR that pulls it gets a merge commit, not a squash, so the `git-subtree-split` line survives for the next pull.
 
@@ -63,13 +62,12 @@ Deliberate, and recorded in `openspec/config.yaml`:
   feed XML around CORS, stores nothing.
 - E2E uses Serenity/JS for its Screenplay tests.
 
-CI enforces formatting, lint, types and unit tests.
+The pre-push hook and CI both run `./run verify`: formatting, lint, types, build, unit and e2e tests. CI skips Markdown-only changes.
 
 ## Not yet aligned with the rules
 
 These predate the switch to the engineering rules. They are gaps to close, not choices; do not copy them.
 
-- No `./run` script; CI calls the pnpm scripts directly.
 - No `renovate.json`, and `package.json` has version ranges (`^`), not exact pins.
 - No duplication check or `pnpm audit`.
 - ESLint, not oxlint.
