@@ -14,7 +14,7 @@ Run all eight steps in one go, without pausing between them. The `openspec-*` sk
 
 "Verify" means `./run verify`, then `sonar-check`, both passing. `sonar-check` goes last because it reads the coverage that `./run verify` writes.
 
-When only Markdown or workflow files changed since `origin/main`, `pnpm format:check` is enough. `./run verify` makes that choice itself once `docs/rules/` is updated (B-12); until then it runs everything.
+When only Markdown or workflow files changed since `origin/main`, `./run verify` runs just the format check, and `sonar-check` is not needed ("Light checks" in `docs/rules/README.md`).
 
 ## Steps
 
