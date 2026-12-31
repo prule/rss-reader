@@ -16,6 +16,12 @@ afterEach(async () => {
   await resetLibrary();
 });
 
+/** One main region, and the app's name as the only top-level heading. */
+function expectPageStructure(): void {
+  expect(screen.getByRole('main')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('RSS Reader');
+}
+
 describe('App shell', () => {
   it('renders the brand and the three panes once the library is read', async () => {
     await seedLibrary({ nodes: sampleTree(), entries: [entry('e1', 's_ars')] });
@@ -27,6 +33,7 @@ describe('App shell', () => {
     expect(screen.getByRole('navigation', { name: 'Library' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Entries' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Article' })).toBeInTheDocument();
+    expectPageStructure();
   });
 });
 
@@ -44,6 +51,7 @@ describe('asynchronous startup', () => {
     // No empty state is claimed for a library that has not been read.
     expect(screen.queryByText('Nothing here yet.')).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Library' })).not.toBeInTheDocument();
+    expectPageStructure();
 
     release();
     await settle();
@@ -62,6 +70,7 @@ describe('asynchronous startup', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(screen.getByText('Storage unavailable')).toBeInTheDocument();
     expect(screen.getByText(/import a backup/i)).toBeInTheDocument();
+    expectPageStructure();
     // Still responsive: it is not stuck on the loading state.
     expect(screen.queryByTestId('library-loading')).not.toBeInTheDocument();
   });

@@ -265,14 +265,14 @@ figcaption {
   cursor: not-allowed;
 }
 .btn-primary {
-  background: var(--color-accent);
+  background: var(--color-accent-700);
   color: var(--color-bg);
 }
 .btn-primary:hover {
-  background: var(--color-accent-600);
+  background: var(--color-accent-800);
 }
 .btn-primary:active {
-  background: var(--color-accent-700);
+  background: var(--color-accent-900);
 }
 .btn-secondary {
   border-color: var(--color-divider);
@@ -284,7 +284,7 @@ figcaption {
   background: color-mix(in srgb, var(--color-text) 14%, transparent);
 }
 .btn-ghost {
-  color: var(--color-accent);
+  color: var(--color-accent-700);
   padding-inline: var(--space-1);
 }
 .btn-ghost:hover {
@@ -463,7 +463,7 @@ textarea.input {
 }
 .tag-outline {
   border: 1px solid var(--color-accent);
-  color: var(--color-accent);
+  color: var(--color-accent-700);
 }
 
 /* — navigation — */
@@ -567,7 +567,7 @@ textarea.input {
   border: 1px solid var(--color-divider);
 }
 .btn-primary {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-700);
 }
 .btn-ghost {
   border-color: transparent;

@@ -103,7 +103,7 @@ export function FeedPreviewStep({
   return (
     <>
       <div className="preview-head">
-        <h4>Preview &amp; filter</h4>
+        <h2>Preview &amp; filter</h2>
         <span className="tag tag-outline preview-cadence" data-testid="preview-cadence">
           {preview.analysis.cadence.label} · {preview.analysis.itemCount} recent {itemNoun}
         </span>

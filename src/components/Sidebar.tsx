@@ -216,7 +216,7 @@ function TreeRow({ node: n, depth, nodes, dragData }: TreeRowProps) {
 
       <span
         className="tree-badge"
-        style={{ color: unread > 0 ? 'var(--color-accent-700)' : 'transparent' }}
+        style={{ color: unread > 0 ? 'var(--color-accent-800)' : 'transparent' }}
       >
         {unread > 0 ? unread : ''}
       </span>

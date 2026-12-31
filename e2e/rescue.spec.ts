@@ -1,6 +1,7 @@
 import { Ensure, equals, isPresent, not } from '@serenity-js/assertions';
 import { Wait } from '@serenity-js/core';
 import { Click, isVisible, Navigate } from '@serenity-js/web';
+import { CheckAccessibility } from './screenplay/accessibility';
 import { describe, it } from './screenplay/serenity';
 import {
   LegacyPayload,
@@ -56,6 +57,7 @@ describe('A library left by the pre-database build', () => {
       Ensure.that(RescueDialog.offer(), isVisible()),
       Ensure.that(StoredEntries.count(), equals(0)),
       Ensure.that(LibraryView.entry('e1'), not(isPresent())),
+      CheckAccessibility.ofTheScreen(),
 
       // Take the download and hand it back through Import.
       RescueBackup.downloadAndReimport(),

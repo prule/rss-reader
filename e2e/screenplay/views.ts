@@ -83,7 +83,7 @@ export const AddFeedDialog = {
       'the Subscribe button',
     ),
   feedsFound: () =>
-    PageElement.located(By.cssContainingText('h4', 'Feeds found')).describedAs(
+    PageElement.located(By.cssContainingText('h2', 'Feeds found')).describedAs(
       'the discovery heading',
     ),
   candidate: (title: string) =>
@@ -95,7 +95,7 @@ export const AddFeedDialog = {
       'the Add selected button',
     ),
   noFeedsFound: () =>
-    PageElement.located(By.cssContainingText('h4', 'No feeds found')).describedAs(
+    PageElement.located(By.cssContainingText('h2', 'No feeds found')).describedAs(
       'the no-feeds heading',
     ),
   addAnywayButton: () =>

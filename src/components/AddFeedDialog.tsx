@@ -149,7 +149,7 @@ export function AddFeedDialog({ deps }: Readonly<{ deps?: FeedDeps }>) {
     if (s.addPhase === 'choosing') {
       return (
         <>
-          <h4>Feeds found</h4>
+          <h2>Feeds found</h2>
           <p className="discover-intro">
             Select the feeds to add from {hostFrom(s.form.url) || 'this site'}.
           </p>
@@ -201,7 +201,7 @@ export function AddFeedDialog({ deps }: Readonly<{ deps?: FeedDeps }>) {
     if (s.addPhase === 'none') {
       return (
         <>
-          <h4>No feeds found</h4>
+          <h2>No feeds found</h2>
           <p className="discover-intro">
             We couldn't find any feeds at {hostFrom(s.form.url) || 'that URL'}. You can add the URL
             as a feed anyway and refresh later.
@@ -220,7 +220,7 @@ export function AddFeedDialog({ deps }: Readonly<{ deps?: FeedDeps }>) {
 
     return (
       <>
-        <h4>Add a feed</h4>
+        <h2>Add a feed</h2>
         <div className="form-grid">
           <label className="form-label">
             <span>Feed or site URL</span>

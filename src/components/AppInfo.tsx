@@ -16,7 +16,7 @@ function InfoDialog({ dialog, title, children }: Readonly<InfoDialogProps>) {
       <i className="corner tr" />
       <i className="corner bl" />
       <i className="corner br" />
-      <h4>{title}</h4>
+      <h2>{title}</h2>
       {children}
     </dialog>
   );

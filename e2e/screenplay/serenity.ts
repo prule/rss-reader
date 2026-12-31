@@ -1,23 +1,16 @@
-import { Cast, TakeNotes } from '@serenity-js/core';
-import { BrowseTheWebWithPlaywright } from '@serenity-js/playwright';
-import { describe, it, test as base } from '@serenity-js/playwright-test';
+// Named so because it is not a React hook, which the linter takes `use…` for.
+import { expect, useFixtures as withFixtures } from '@serenity-js/playwright-test';
+import { AccessibilityViolations } from './accessibility';
 
-// Shared Serenity/JS test harness: every actor can browse the web with
-// Playwright and take notes. Import `test`, `it`, `describe` from here.
-const test = base.extend({});
-
-test.use({
-  actors: async ({ browser, contextOptions }, use) => {
-    await use(
-      Cast.where((actor) =>
-        actor.whoCan(
-          BrowseTheWebWithPlaywright.using(browser, contextOptions),
-          TakeNotes.usingAnEmptyNotepad(),
-        ),
-      ),
-    );
-  },
+/** The test API for every journey: each one ends with an axe check of its last screen. */
+const { describe, it, test } = withFixtures<{ accessibleAtTheEnd: void }>({
+  accessibleAtTheEnd: [
+    async ({ actor }, use) => {
+      await use();
+      expect(await actor.answer(AccessibilityViolations)).toEqual([]);
+    },
+    { auto: true },
+  ],
 });
 
-export { describe, it, test };
-export { expect } from '@serenity-js/playwright-test';
+export { describe, expect, it, test };

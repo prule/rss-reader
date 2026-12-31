@@ -32,7 +32,7 @@ export const AppInfo = {
 
 const received: string[] = [];
 
-/** Stands in for the Google Form on the actor's own page, so no test ever sends to it. */
+/** Stands in for the Google Form on the actor's page, so no test ever sends to it. */
 export const FeedbackForm = {
   stubbed: ({ online }: { online: boolean }): Interaction =>
     Interaction.where(`#actor uses a stand-in feedback form`, async (actor) => {
