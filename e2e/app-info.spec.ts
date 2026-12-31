@@ -11,6 +11,7 @@ import {
   Text,
   Value,
 } from '@serenity-js/web';
+import pkg from '../package.json' with { type: 'json' };
 import { AppInfo, FeedbackForm } from './screenplay/appInfo';
 import { describe, expect, it } from './screenplay/serenity';
 import { AddFeedDialog } from './screenplay/views';
@@ -18,7 +19,7 @@ import { AddFeedDialog } from './screenplay/views';
 describe('About and feedback', () => {
   it('shows the version, and keeps shortcuts from acting behind the dialog', async ({ actor }) => {
     await actor.attemptsTo(Navigate.to('/'), Click.on(AppInfo.aboutItem()));
-    expect(await actor.answer(Text.of(AppInfo.aboutDialog()))).toContain('0.1.0');
+    expect(await actor.answer(Text.of(AppInfo.aboutDialog()))).toContain(pkg.version);
     await actor.attemptsTo(
       Press.the('n'),
       Ensure.that(AddFeedDialog.urlField(), not(isPresent())),
