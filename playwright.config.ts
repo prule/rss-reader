@@ -14,9 +14,13 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4173',
     trace: 'on-first-retry',
+    // If a test ever misses its stub, it must not post to the real feedback form.
+    launchOptions: { args: ['--host-resolver-rules=MAP docs.google.com 127.0.0.1:1'] },
   },
   webServer: {
     command: 'pnpm build && pnpm preview --port 4173',
+    // Tests stub the relay, so the build never needs a real one.
+    env: { VITE_RELAY_URL: '/relay' },
     url: 'http://localhost:4173',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

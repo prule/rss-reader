@@ -47,7 +47,7 @@ export interface SeedLibraryData {
 }
 
 /** Reach the Playwright page behind the actor, for the few native mechanics. */
-async function nativePage(actor: UsesAbilities & AnswersQuestions): Promise<Page> {
+export async function nativePage(actor: UsesAbilities & AnswersQuestions): Promise<Page> {
   // Typed as the general Page, but this ability only makes Playwright ones.
   const page = (await BrowseTheWebWithPlaywright.as(actor).currentPage()) as PlaywrightPage;
   return await page.nativePage();

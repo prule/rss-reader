@@ -5,10 +5,10 @@ Deploying the app currently means remembering a sequence of ad-hoc commands (bui
 ## What Changes
 
 - Add npm scripts to `package.json` as the canonical deploy entry points:
-  - `deploy:app` — build the app (picks up `VITE_RELAY_URL` from `.env.production`) and deploy `dist/` to Cloudflare Pages (`wrangler pages deploy dist --project-name rss-reader-pwa --branch main --commit-dirty=true`).
+  - `deploy:app` — build the app (picks up `VITE_RELAY_URL` from `.env.production.local`) and deploy `dist/` to Cloudflare Pages (`wrangler pages deploy dist --project-name rss-reader-pwa --branch main --commit-dirty=true`).
   - `deploy:relay` — deploy the relay Worker (`wrangler deploy` from `relay/`).
   - `deploy` — run both (relay first, then app), for a full deploy.
-- Update `README.md` "Build & deploy" so the documented steps are just these scripts, with prerequisites called out (a logged-in `wrangler`, and `VITE_RELAY_URL` set in `.env.production`).
+- Update `README.md` "Build & deploy" so the documented steps are just these scripts, with prerequisites called out (a logged-in `wrangler`, and `VITE_RELAY_URL` set in `.env.production.local`).
 
 **No app, relay, or runtime behavior change** — this only packages the existing manual deploy steps as scripts and documentation. Nothing is deployed by this change itself (running the scripts stays a deliberate, separate action).
 
@@ -29,5 +29,5 @@ Deploying the app currently means remembering a sequence of ad-hoc commands (bui
 - **Assumptions** (recorded, adjustable at apply time):
   - Scripts live in `package.json` (matching the repo's existing pnpm-script convention) rather than standalone shell files in a `scripts/` dir.
   - Production target only (project `rss-reader-pwa`, branch `main`); no separate staging/preview script.
-  - `deploy` runs the relay before the app; the app's relay URL comes from `.env.production` (already committed), so it does not depend on capturing the relay URL from the deploy output.
+  - `deploy` runs the relay before the app; the app's relay URL comes from `.env.production.local` (each deployer's own copy of `.env.example`), so it does not depend on capturing the relay URL from the deploy output.
   - Scripts assume the operator has already run `wrangler login` (auth is not automated).

@@ -69,4 +69,4 @@ These predate the switch to the engineering rules. They are gaps to close, not c
 
 - No `pnpm audit`.
 - No `axe` check in the e2e journeys.
-- No About item or in-app feedback.
+- No release-please, which the rules pair with the About item. The version is set by hand in `package.json`.
