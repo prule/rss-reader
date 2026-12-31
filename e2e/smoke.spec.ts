@@ -1,16 +1,11 @@
 import { isPresent } from '@serenity-js/assertions';
 import { Wait } from '@serenity-js/core';
-import { By, Navigate, PageElement } from '@serenity-js/web';
+import { Navigate } from '@serenity-js/web';
 import { describe, it } from './screenplay/serenity';
+import { LibraryView } from './screenplay/views';
 
 describe('RSS Reader', () => {
   it('renders the app shell', async ({ actor }) => {
-    await actor.attemptsTo(
-      Navigate.to('/'),
-      Wait.until(
-        PageElement.located(By.css('.brand')).of(PageElement.located(By.css('.app'))),
-        isPresent(),
-      ),
-    );
+    await actor.attemptsTo(Navigate.to('/'), Wait.until(LibraryView.brand(), isPresent()));
   });
 });

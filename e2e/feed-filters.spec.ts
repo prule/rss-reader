@@ -4,7 +4,8 @@ import { Click, Navigate, Text } from '@serenity-js/web';
 import { expect, type Route, type Request } from '@playwright/test';
 import { describe, it, test } from '@serenity-js/playwright-test';
 import { ReloadLibrary } from './screenplay/library';
-import { FeedPreviewDialog, LibraryView, PreviewFeed, UnreadBadge } from './screenplay/feedFilters';
+import { FeedPreviewDialog, PreviewFeed, UnreadBadge } from './screenplay/feedFilters';
+import { LibraryView } from './screenplay/views';
 
 test.use({ serviceWorkers: 'block' });
 

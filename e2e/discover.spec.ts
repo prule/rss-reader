@@ -1,8 +1,9 @@
 import { Ensure, isPresent, not } from '@serenity-js/assertions';
 import { Wait } from '@serenity-js/core';
-import { By, Click, Enter, Navigate, PageElement } from '@serenity-js/web';
+import { Click, Enter, Navigate } from '@serenity-js/web';
 import type { Route, Request } from '@playwright/test';
 import { describe, it, test } from '@serenity-js/playwright-test';
+import { AddFeedDialog, LibraryView } from './screenplay/views';
 
 // This spec stubs the relay with page.route, so the actor must browse the very
 // page the test routes. Use serenity-js/playwright-test's default page-bound
@@ -54,47 +55,20 @@ const relayStub =
     });
   };
 
-const urlField = PageElement.located(By.css('input[aria-label="Feed or site URL"]')).describedAs(
-  'the URL field',
-);
-const subscribe = PageElement.located(By.cssContainingText('button', 'Subscribe')).describedAs(
-  'the Subscribe button',
-);
-const addFeedButton = PageElement.located(By.cssContainingText('button', 'Add Feed')).describedAs(
-  'the Add Feed button',
-);
-const feedsFound = PageElement.located(By.cssContainingText('h4', 'Feeds found')).describedAs(
-  'the discovery heading',
-);
-const aiCheckbox = PageElement.located(By.css('input[aria-label="Site AI"]')).describedAs(
-  'the Site AI checkbox',
-);
-const addSelected = PageElement.located(By.cssContainingText('button', 'Add selected')).describedAs(
-  'the Add selected button',
-);
-const noFeedsFound = PageElement.located(By.cssContainingText('h4', 'No feeds found')).describedAs(
-  'the no-feeds heading',
-);
-const addAnyway = PageElement.located(By.cssContainingText('button', 'Add URL anyway')).describedAs(
-  'the add-anyway button',
-);
-const treeNamed = (name: string) =>
-  PageElement.located(By.cssContainingText('.tree-name', name)).describedAs(`the "${name}" feed`);
-
 describe('Discovering feeds from a site URL', () => {
   it('discovers feeds, lets the reader pick a subset, and adds them', async ({ actor, page }) => {
     await page.route(/\?(discover|url)=/, relayStub(true));
     await actor.attemptsTo(
       Navigate.to('/'),
-      Click.on(addFeedButton),
-      Enter.theValue('https://site.example').into(urlField),
-      Click.on(subscribe),
-      Wait.until(feedsFound, isPresent()),
+      Click.on(AddFeedDialog.openButton()),
+      Enter.theValue('https://site.example').into(AddFeedDialog.urlField()),
+      Click.on(AddFeedDialog.subscribeButton()),
+      Wait.until(AddFeedDialog.feedsFound(), isPresent()),
       // Both are selected by default; unchecking Site AI leaves only Site Main.
-      Click.on(aiCheckbox),
-      Click.on(addSelected),
-      Wait.until(treeNamed('Real Main'), isPresent()),
-      Ensure.that(treeNamed('Real AI'), not(isPresent())),
+      Click.on(AddFeedDialog.candidate('Site AI')),
+      Click.on(AddFeedDialog.addSelectedButton()),
+      Wait.until(LibraryView.treeNamed('Real Main'), isPresent()),
+      Ensure.that(LibraryView.treeNamed('Real AI'), not(isPresent())),
     );
   });
 
@@ -105,12 +79,12 @@ describe('Discovering feeds from a site URL', () => {
     await page.route(/\?(discover|url)=/, relayStub(true));
     await actor.attemptsTo(
       Navigate.to('/'),
-      Click.on(addFeedButton),
-      Enter.theValue('https://site.example/ai/feed').into(urlField),
-      Click.on(subscribe),
+      Click.on(AddFeedDialog.openButton()),
+      Enter.theValue('https://site.example/ai/feed').into(AddFeedDialog.urlField()),
+      Click.on(AddFeedDialog.subscribeButton()),
       // Went straight to the tree, never showing the discovery step.
-      Wait.until(treeNamed('Real AI'), isPresent()),
-      Ensure.that(feedsFound, not(isPresent())),
+      Wait.until(LibraryView.treeNamed('Real AI'), isPresent()),
+      Ensure.that(AddFeedDialog.feedsFound(), not(isPresent())),
     );
   });
 
@@ -118,13 +92,13 @@ describe('Discovering feeds from a site URL', () => {
     await page.route(/\?(discover|url)=/, relayStub(false));
     await actor.attemptsTo(
       Navigate.to('/'),
-      Click.on(addFeedButton),
-      Enter.theValue('https://site.example').into(urlField),
-      Click.on(subscribe),
-      Wait.until(noFeedsFound, isPresent()),
-      Click.on(addAnyway),
+      Click.on(AddFeedDialog.openButton()),
+      Enter.theValue('https://site.example').into(AddFeedDialog.urlField()),
+      Click.on(AddFeedDialog.subscribeButton()),
+      Wait.until(AddFeedDialog.noFeedsFound(), isPresent()),
+      Click.on(AddFeedDialog.addAnywayButton()),
       // Added as-is: relay returns 415 for the bare site, so it lands named from host.
-      Wait.until(treeNamed('site.example'), isPresent()),
+      Wait.until(LibraryView.treeNamed('site.example'), isPresent()),
     );
   });
 });

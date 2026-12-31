@@ -1,8 +1,9 @@
 import { Ensure, equals, includes, isPresent } from '@serenity-js/assertions';
 import { Wait } from '@serenity-js/core';
-import { By, Click, ExecuteScript, isVisible, Navigate, PageElement, Text } from '@serenity-js/web';
+import { Click, ExecuteScript, isVisible, Navigate, Text } from '@serenity-js/web';
 import { describe, it } from './screenplay/serenity';
 import { ReloadLibrary, SeedLibrary, type SeedLibraryData } from './screenplay/library';
+import { LibraryView } from './screenplay/views';
 
 const SEED: SeedLibraryData = {
   nodes: [
@@ -32,18 +33,6 @@ const SEED: SeedLibraryData = {
   ],
 };
 
-const entryRow = PageElement.located(By.css('[data-testid="entry-e1"]')).describedAs('the entry');
-const bookmarkBtn = PageElement.located(
-  By.css('[data-testid="entry-e1"] button[aria-label^="Bookmark"]'),
-).describedAs('the bookmark button');
-const bookmarksShortcut = PageElement.located(
-  By.cssContainingText('.side-row', 'Bookmarks'),
-).describedAs('the Bookmarks shortcut');
-const refresh = PageElement.located(By.cssContainingText('button', 'Refresh')).describedAs(
-  'the Refresh button',
-);
-const toast = PageElement.located(By.css('.toast')).describedAs('the status toast');
-
 describe('Offline behaviour', () => {
   it('keeps stored entries readable and bookmarkable, and degrades refresh gracefully', async ({
     actor,
@@ -56,20 +45,20 @@ describe('Offline behaviour', () => {
       ExecuteScript.sync(`window.fetch = () => Promise.reject(new Error('offline'));`),
 
       // Stored content is readable with no network.
-      Wait.until(entryRow, isVisible()),
-      Click.on(entryRow),
-      Ensure.that(Text.of(PageElement.located(By.css('.article h2'))), equals('Stored offline')),
+      Wait.until(LibraryView.entry('e1'), isVisible()),
+      Click.on(LibraryView.entry('e1')),
+      Ensure.that(Text.of(LibraryView.articleHeading()), equals('Stored offline')),
 
       // Bookmarking works offline and shows in the Bookmarks view.
-      Click.on(bookmarkBtn),
-      Click.on(bookmarksShortcut),
-      Ensure.that(entryRow, isPresent()),
+      Click.on(LibraryView.bookmarkButton('e1')),
+      Click.on(LibraryView.bookmarksShortcut()),
+      Ensure.that(LibraryView.entry('e1'), isPresent()),
 
       // A refresh with no network reports it could not fetch, but keeps entries.
       // The status bar renders uppercased via CSS, so match the visible casing.
-      Click.on(refresh),
-      Ensure.that(Text.of(toast), includes('FAILING')),
-      Ensure.that(entryRow, isPresent()),
+      Click.on(LibraryView.refreshButton()),
+      Ensure.that(Text.of(LibraryView.statusToast()), includes('FAILING')),
+      Ensure.that(LibraryView.entry('e1'), isPresent()),
     );
   });
 });

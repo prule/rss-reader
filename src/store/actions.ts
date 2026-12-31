@@ -84,8 +84,9 @@ export async function addFeedNode(
   url: string,
   parentId: string | null,
   filters?: FeedFilters,
+  now: number = Date.now(),
 ): Promise<string | undefined> {
-  const res = await write(() => repo.addFeed(name, url, parentId, undefined, filters));
+  const res = await write(() => repo.addFeed(name, url, parentId, undefined, filters, now));
   if (!res.ok) return undefined;
   useStore.getState().selectNode(res.value);
   return res.value;

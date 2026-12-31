@@ -11,10 +11,12 @@ import { useNodes } from './hooks/useLibrary';
 import { openLibrary } from './lib/db/open';
 import { readLegacyPayload } from './lib/rescue';
 import { RescuePrompt } from './components/RescuePrompt';
+import { useAppUpdate } from './hooks/useAppUpdate';
 import { useKeyboard } from './hooks/useKeyboard';
 import { useRefresh } from './hooks/useRefresh';
 
-export function App() {
+/** `open` is passed in so tests can hold startup or make it fail. */
+export function App({ open = openLibrary }: Readonly<{ open?: typeof openLibrary }>) {
   const dbStatus = useStore((s) => s.dbStatus);
   const storageNotice = useStore((s) => s.storageNotice);
   const setDbStatus = useStore((s) => s.setDbStatus);
@@ -24,7 +26,7 @@ export function App() {
 
   useEffect(() => {
     void (async () => {
-      const outcome = await openLibrary();
+      const outcome = await open();
       if (outcome.status === 'ready') {
         setDbStatus('ready');
         // A library left by the pre-database build is offered as a download and
@@ -36,10 +38,11 @@ export function App() {
         setDbStatus('unavailable');
       }
     })();
-  }, [setDbStatus, noteStorage, offerLegacyPayload]);
+  }, [open, setDbStatus, noteStorage, offerLegacyPayload]);
 
   useKeyboard(nodes ?? []);
   useRefresh();
+  const update = useAppUpdate();
 
   // The library is "read" once the database is open and the first nodes query has
   // resolved. Until then the panes show a loading state rather than the empty
@@ -59,7 +62,7 @@ export function App() {
           </div>
           <StatusBar />
         </div>
-        <UpdatePrompt />
+        <UpdatePrompt {...update} />
       </div>
     );
   }
@@ -85,7 +88,7 @@ export function App() {
       </div>
       <AddFeedDialog />
       <RescuePrompt />
-      <UpdatePrompt />
+      <UpdatePrompt {...update} />
     </div>
   );
 }

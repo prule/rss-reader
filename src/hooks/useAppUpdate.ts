@@ -6,7 +6,13 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 // foreground.
 const UPDATE_CHECK_INTERVAL = 60 * 60 * 1000;
 
-export function useAppUpdate() {
+export interface AppUpdate {
+  updateReady: boolean;
+  reload: () => void;
+  dismiss: () => void;
+}
+
+export function useAppUpdate(): AppUpdate {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,

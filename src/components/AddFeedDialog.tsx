@@ -9,6 +9,7 @@ import {
   previewFromInput,
   subscribeFeed,
   subscribeFromPreview,
+  type FeedDeps,
 } from '../lib/feeds';
 import type { DiscoveredFeed } from '../lib/relay';
 import { FeedPreviewStep } from './FeedPreviewStep';
@@ -16,7 +17,7 @@ import { FeedPreviewStep } from './FeedPreviewStep';
 type DiscoveryFallback =
   { kind: 'discovered'; candidates: DiscoveredFeed[] } | { kind: 'none-found' } | { kind: 'error' };
 
-export function AddFeedDialog() {
+export function AddFeedDialog({ deps }: Readonly<{ deps?: FeedDeps }>) {
   const s = useStore();
   const nodes = useNodes() ?? [];
   if (!s.showAddFeed) return null;
@@ -54,7 +55,7 @@ export function AddFeedDialog() {
       return;
     }
     s.setDiscovering(true);
-    const result = await addFromInput({ url, name, parent: parent || null });
+    const result = await addFromInput({ url, name, parent: parent || null }, deps);
     if (result.kind === 'subscribed' || result.kind === 'empty') {
       s.closeAddFeed();
       return;
@@ -67,7 +68,7 @@ export function AddFeedDialog() {
     const { url, name, parent } = s.form;
     if (!url.trim()) return;
     s.setDiscovering(true);
-    const result = await previewFromInput({ url, name, parent: parent || null });
+    const result = await previewFromInput({ url, name, parent: parent || null }, deps);
     if (result.kind === 'preview') {
       s.showPreview(result.preview);
       return;
@@ -81,7 +82,7 @@ export function AddFeedDialog() {
 
   const previewCandidate = async (url: string, fallbackTitle: string) => {
     s.setDiscovering(true);
-    const result = await previewFeedUrl(url, fallbackTitle);
+    const result = await previewFeedUrl(url, fallbackTitle, deps);
     if (!result.ok) {
       s.setDiscovering(false);
       s.say("Couldn't preview that feed — try adding it directly");
@@ -93,7 +94,7 @@ export function AddFeedDialog() {
   const subscribePreview = async (title: string) => {
     if (!s.preview) return;
     s.setDiscovering(true);
-    await subscribeFromPreview(s.preview, title, s.form.parent || null, s.previewFilters);
+    await subscribeFromPreview(s.preview, title, s.form.parent || null, s.previewFilters, deps);
     s.closeAddFeed();
   };
 
@@ -101,13 +102,13 @@ export function AddFeedDialog() {
   const addSelected = () => {
     const chosen = s.candidates.filter((c) => s.selectedUrls.includes(c.url));
     if (chosen.length === 0) return;
-    void addSelectedFeeds(chosen, s.form.parent || null);
+    void addSelectedFeeds(chosen, s.form.parent || null, deps);
     s.closeAddFeed();
   };
 
   // None-found phase: subscribe to the entered URL as-is.
   const addAsIs = () => {
-    void subscribeFeed({ url: s.form.url, name: s.form.name, parent: s.form.parent || null });
+    void subscribeFeed({ url: s.form.url, name: s.form.name, parent: s.form.parent || null }, deps);
     s.closeAddFeed();
   };
 

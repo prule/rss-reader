@@ -1,39 +1,26 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Mock the smart-add & preview helpers; keep hostFrom/subscribeFeed real for display/fallback.
-vi.mock('../lib/feeds', async () => {
-  const actual = await vi.importActual<typeof import('../lib/feeds')>('../lib/feeds');
-  return {
-    ...actual,
-    addFromInput: vi.fn(),
-    addSelectedFeeds: vi.fn(),
-    previewFromInput: vi.fn(),
-    subscribeFromPreview: vi.fn(),
-  };
-});
-
 import { AddFeedDialog } from './AddFeedDialog';
-import {
-  addFromInput,
-  addSelectedFeeds,
-  previewFromInput,
-  subscribeFromPreview,
-} from '../lib/feeds';
-import { analyzeFeed } from '../lib/feedFilters';
+import type { FeedDeps } from '../lib/feeds';
+import type { Relay } from '../lib/relay';
 import { useStore } from '../store/store';
-import { resetLibrary, seedLibrary, storedNodes } from '../test/db';
+import { eventually, resetLibrary, seedLibrary, storedNodes } from '../test/db';
 
-const mockAdd = vi.mocked(addFromInput);
-const mockAddSelected = vi.mocked(addSelectedFeeds);
-const mockPreview = vi.mocked(previewFromInput);
-const mockSubPreview = vi.mocked(subscribeFromPreview);
+// Only the network is doubled: the dialog runs the app's real feed code.
+const mockFetch = vi.fn<Relay['fetchFeedText']>();
+const mockDiscover = vi.fn<Relay['discoverFeeds']>();
+const deps: FeedDeps = {
+  relay: { fetchFeedText: mockFetch, discoverFeeds: mockDiscover },
+  now: () => Date.parse('2026-09-20T10:00:00Z'),
+};
+
+const rss = (title: string, items = '') =>
+  `<rss><channel><title>${title}</title>${items}</channel></rss>`;
 
 beforeEach(async () => {
-  mockAdd.mockReset();
-  mockAddSelected.mockReset();
-  mockPreview.mockReset();
-  mockSubPreview.mockReset();
+  mockFetch.mockReset().mockRejectedValue(new Error('not a feed'));
+  mockDiscover.mockReset();
   await resetLibrary();
   await seedLibrary({ nodes: [], entries: [] });
   useStore.getState().openAddFeed();
@@ -41,14 +28,11 @@ beforeEach(async () => {
 
 describe('AddFeedDialog — smart discovery', () => {
   it('moves to the selection step and adds the checked feeds', async () => {
-    mockAdd.mockResolvedValueOnce({
-      kind: 'discovered',
-      candidates: [
-        { url: 'https://tc/feed', type: 'rss', title: 'Main' },
-        { url: 'https://tc/ai/feed', type: 'rss', title: 'AI' },
-      ],
-    });
-    render(<AddFeedDialog />);
+    mockDiscover.mockResolvedValue([
+      { url: 'https://tc/feed', type: 'rss', title: 'Main' },
+      { url: 'https://tc/ai/feed', type: 'rss', title: 'AI' },
+    ]);
+    render(<AddFeedDialog deps={deps} />);
     fireEvent.change(screen.getByLabelText('Feed or site URL'), {
       target: { value: 'https://techcrunch.com' },
     });
@@ -60,17 +44,20 @@ describe('AddFeedDialog — smart discovery', () => {
     expect(screen.getByLabelText('Main')).toBeChecked();
     fireEvent.click(screen.getByLabelText('AI'));
 
+    mockFetch.mockResolvedValue(rss('Main'));
     fireEvent.click(screen.getByText(/Add selected/));
-    expect(mockAddSelected).toHaveBeenCalledWith(
-      [{ url: 'https://tc/feed', type: 'rss', title: 'Main' }],
-      null,
-    );
     expect(useStore.getState().showAddFeed).toBe(false);
+    await eventually(async () =>
+      expect(await storedNodes()).toMatchObject([
+        { name: 'Main', url: 'https://tc/feed', parentId: null },
+      ]),
+    );
+    expect(mockFetch).not.toHaveBeenCalledWith('https://tc/ai/feed');
   });
 
   it('surfaces a toast and adds nothing when discovery fails', async () => {
-    mockAdd.mockResolvedValueOnce({ kind: 'error' });
-    render(<AddFeedDialog />);
+    mockDiscover.mockRejectedValue(new Error('down'));
+    render(<AddFeedDialog deps={deps} />);
     fireEvent.change(screen.getByLabelText('Feed or site URL'), {
       target: { value: 'https://down.example' },
     });
@@ -84,8 +71,8 @@ describe('AddFeedDialog — smart discovery', () => {
   });
 
   it('offers add-as-is when no feeds are found', async () => {
-    mockAdd.mockResolvedValueOnce({ kind: 'none-found' });
-    render(<AddFeedDialog />);
+    mockDiscover.mockResolvedValue([]);
+    render(<AddFeedDialog deps={deps} />);
     fireEvent.change(screen.getByLabelText('Feed or site URL'), {
       target: { value: 'https://empty.example' },
     });
@@ -97,44 +84,20 @@ describe('AddFeedDialog — smart discovery', () => {
 });
 
 describe('AddFeedDialog — preview and filter', () => {
-  const sampleItems = [
-    {
-      title: 'Rust 2.0 released',
-      link: 'https://news.example/tech/rust',
-      author: 'Alice',
-      publishedAt: Date.parse('2025-09-10T12:00:00Z'),
-      sourceId: 'g1',
-      body: '<p>Rust</p>',
-      snippet: 'Rust release',
-      categories: ['Tech'],
-      mediaTypes: [],
-    },
-    {
-      title: 'Sponsored Podcast Ep 1',
-      link: 'https://news.example/podcast/ep1',
-      author: 'Bob',
-      publishedAt: Date.parse('2025-09-08T12:00:00Z'),
-      sourceId: 'g2',
-      body: '<p>Audio</p>',
-      snippet: 'Sponsor message',
-      categories: ['Sponsored'],
-      mediaTypes: ['audio'],
-    },
-  ];
+  const DAILY_NEWS = rss(
+    'Daily News',
+    `<item><title>Rust 2.0 released</title><link>https://news.example/tech/rust</link>
+       <guid>g1</guid><category>Tech</category>
+       <pubDate>Wed, 10 Sep 2025 12:00:00 GMT</pubDate></item>
+     <item><title>Sponsored Podcast Ep 1</title><link>https://news.example/podcast/ep1</link>
+       <guid>g2</guid><category>Sponsored</category>
+       <pubDate>Mon, 08 Sep 2025 12:00:00 GMT</pubDate></item>`,
+  );
 
   it('shows cadence, facets, updates live match count, and subscribes with selected filters', async () => {
-    mockPreview.mockResolvedValueOnce({
-      kind: 'preview',
-      preview: {
-        url: 'https://news.example/feed.xml',
-        title: 'Daily News',
-        items: sampleItems,
-        analysis: analyzeFeed(sampleItems),
-      },
-    });
-    mockSubPreview.mockResolvedValueOnce('s_new');
+    mockFetch.mockResolvedValue(DAILY_NEWS);
 
-    render(<AddFeedDialog />);
+    render(<AddFeedDialog deps={deps} />);
     fireEvent.change(screen.getByLabelText('Feed or site URL'), {
       target: { value: 'https://news.example/feed.xml' },
     });
@@ -161,10 +124,9 @@ describe('AddFeedDialog — preview and filter', () => {
     fireEvent.change(screen.getByLabelText('Mute keywords'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }));
 
-    await waitFor(() => expect(mockSubPreview).toHaveBeenCalledTimes(1));
-    const [, title, parent, filters] = mockSubPreview.mock.calls[0]!;
-    expect(title).toBe('Daily News');
-    expect(parent).toBeNull();
-    expect(filters.muteCategories).toEqual(['Sponsored']);
+    await waitFor(() => expect(useStore.getState().showAddFeed).toBe(false));
+    expect(await storedNodes()).toMatchObject([
+      { name: 'Daily News', parentId: null, filters: { muteCategories: ['Sponsored'] } },
+    ]);
   });
 });

@@ -62,7 +62,14 @@ export function parseCSV(text: string): string[][] {
   return rows.filter((r) => r.length > 1 || (r[0] ?? '').trim() !== '');
 }
 
-export function fromCSV(text: string): LibraryData {
+/** A snippet is plain text, so markup in it is escaped rather than parsed. */
+function paragraph(text: string): string {
+  const p = document.createElement('p');
+  p.textContent = text;
+  return p.outerHTML;
+}
+
+export function fromCSV(text: string, now: number = Date.now()): LibraryData {
   const rows = parseCSV(text);
   const [header] = rows;
   if (!header || rows.length < 2) throw new Error('CSV has no rows');
@@ -84,7 +91,13 @@ export function fromCSV(text: string): LibraryData {
         (n) => n.type === 'folder' && n.name === name && n.parentId === parent,
       );
       if (!folder) {
-        folder = { id: makeId('if'), type: 'folder', name, parentId: parent, collapsed: false };
+        folder = {
+          id: makeId('if', now),
+          type: 'folder',
+          name,
+          parentId: parent,
+          collapsed: false,
+        };
         nodes.push(folder);
       }
       parent = folder.id;
@@ -104,7 +117,7 @@ export function fromCSV(text: string): LibraryData {
     let feed = nodes.find((n) => n.type === 'feed' && n.name === feedName && n.parentId === parent);
     if (!feed) {
       feed = {
-        id: makeId('is'),
+        id: makeId('is', now),
         type: 'feed',
         name: feedName,
         parentId: parent,
@@ -117,15 +130,15 @@ export function fromCSV(text: string): LibraryData {
     const publishedAt = published ? Date.parse(published) : NaN;
     const snippet = get('snippet');
     entries.push({
-      id: get('entry_id') || makeId('ie'),
+      id: get('entry_id') || makeId('ie', now),
       feedId: feed.id,
       title: get('title') || 'Untitled',
       author: get('author'),
       link: get('link') || null,
-      guid: get('guid') || get('link') || get('entry_id') || makeId('g'),
+      guid: get('guid') || get('link') || get('entry_id') || makeId('g', now),
       publishedAt: Number.isNaN(publishedAt) ? null : publishedAt,
       snippet,
-      body: snippet ? `<p>${snippet}</p>` : '',
+      body: snippet ? paragraph(snippet) : '',
       read: get('read') === 'yes',
       marked: get('bookmarked') === 'yes',
     });

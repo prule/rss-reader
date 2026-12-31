@@ -58,6 +58,11 @@ describe('CSV export/import', () => {
     expect(ancestors(restored.nodes, map.feedId)).toEqual([]);
   });
 
+  it('treats an imported snippet as text, not markup', () => {
+    const { entries } = fromCSV('title,snippet\nT,1 < 2 & <img src=x onerror=alert(1)>');
+    expect(entries[0]!.body).toBe('<p>1 &lt; 2 &amp; &lt;img src=x onerror=alert(1)&gt;</p>');
+  });
+
   it('throws on an empty CSV', () => {
     expect(() => fromCSV('')).toThrow();
     expect(() => fromCSV('only_header')).toThrow();
