@@ -11,6 +11,13 @@ const relay = (target?: string, origin?: string, method = 'GET') => {
 const discover = (page: string) =>
   new Request(`https://relay/?discover=${encodeURIComponent(page)}`);
 
+const bodyOf = (res: Response) =>
+  res.json() as Promise<{
+    kind: string;
+    error: string;
+    feeds: ReturnType<typeof discoverFeedLinks>;
+  }>;
+
 const PAGE = `<!doctype html><html><head>
   <title>TechCrunch</title>
   <link rel="alternate" type="application/rss+xml" title="TechCrunch &raquo; AI" href="/category/ai/feed/">
@@ -97,7 +104,7 @@ describe('handleRequest — basics', () => {
     );
     let res = await handleRequest(relay('https://example.com/feed.xml'));
     expect(res.status).toBe(502);
-    expect((await res.json()).kind).toBe('unreachable');
+    expect((await bodyOf(res)).kind).toBe('unreachable');
 
     vi.stubGlobal(
       'fetch',
@@ -105,7 +112,7 @@ describe('handleRequest — basics', () => {
     );
     res = await handleRequest(relay('https://example.com/feed.xml'));
     expect(res.status).toBe(502);
-    expect((await res.json()).kind).toBe('upstream-error');
+    expect((await bodyOf(res)).kind).toBe('upstream-error');
   });
 });
 
@@ -117,7 +124,7 @@ describe('handleRequest — redirects', () => {
     vi.stubGlobal('fetch', fetchMock);
     const res = await handleRequest(relay('https://example.com/feed.xml'));
     expect(res.status).toBe(502);
-    expect((await res.json()).error).toMatch(/disallowed/i);
+    expect((await bodyOf(res)).error).toMatch(/disallowed/i);
     expect(fetchMock).toHaveBeenCalledTimes(1); // never fetched the private target
   });
 
@@ -129,7 +136,7 @@ describe('handleRequest — redirects', () => {
     vi.stubGlobal('fetch', fetchMock);
     const res = await handleRequest(relay('https://example.com/start'));
     expect(res.status).toBe(502);
-    expect((await res.json()).error).toMatch(/disallowed/i);
+    expect((await bodyOf(res)).error).toMatch(/disallowed/i);
     expect(fetchMock).toHaveBeenCalledTimes(1); // never followed the http hop
   });
 
@@ -294,7 +301,7 @@ describe('handleRequest — discovery mode', () => {
     const res = await handleRequest(discover('https://techcrunch.com'));
     expect(res.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(1); // one upstream fetch, no candidate probing
-    const body = await res.json();
+    const body = await bodyOf(res);
     expect(body.feeds).toHaveLength(2);
     expect(body.feeds[0]).toMatchObject({
       url: 'https://techcrunch.com/category/ai/feed/',
@@ -327,7 +334,7 @@ describe('handleRequest — discovery mode', () => {
     );
     const asDiscover = await handleRequest(discover('https://example.com/'));
     expect(asDiscover.status).toBe(200);
-    expect((await asDiscover.json()).feeds).toEqual([]);
+    expect((await bodyOf(asDiscover)).feeds).toEqual([]);
   });
 
   it('rejects a missing or disallowed discovery target without fetching', async () => {
@@ -356,7 +363,7 @@ describe('handleRequest — rate limiting', () => {
     const env: Env = { RATE_LIMITER: { limit: async () => ({ success: false }) } };
     const res = await handleRequest(relay('https://example.com/feed.xml'), env);
     expect(res.status).toBe(429);
-    expect((await res.json()).kind).toBe('rate-limited');
+    expect((await bodyOf(res)).kind).toBe('rate-limited');
   });
 
   it('proceeds when the rate limiter allows the request', async () => {

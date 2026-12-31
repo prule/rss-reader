@@ -32,7 +32,7 @@ case "$task" in
   verify)
     if docs/rules/scripts/light-checks.sh; then
       echo "verify: only docs or workflows changed: light checks only, sonar-check not needed"
-      pnpm run format:check
+      pnpm run verify:light
     else
       shellcheck run .githooks/*
       pnpm run verify

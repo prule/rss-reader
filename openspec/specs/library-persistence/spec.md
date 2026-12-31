@@ -2,15 +2,13 @@
 
 Keeps the entire library on the device across sessions and lets the user back it up and restore it via file export and import, so no server or account is required to own one's data.
 
+Reducing the likelihood of eviction, for example by requesting persistent storage, is a separate concern and is not specified here.
+
 ## Requirements
 
 ### Requirement: Local persistence of the library
 
 The system SHALL persist the full library — feed/folder nodes and entries, including read, bookmark, and collapsed state — to a local on-device database, and SHALL restore it on next launch. All changes (subscribe, move, rename, delete, read, bookmark, refresh) SHALL be persisted.
-
-Persisting a change SHALL cost in proportion to what changed, not to the size of the library: changing one entry's read or bookmark state MUST NOT require rewriting unrelated entries. The library SHALL remain usable beyond the few megabytes a single serialised string can hold; the practical limit SHALL be the browser's storage quota for the origin rather than a fixed string ceiling.
-
-A single user action that changes several records (deleting a feed and its entries, reparenting a folder's children, importing a library) SHALL be persisted atomically: either all of its records are written or none are, so an interrupted write cannot leave a partially deleted feed or a half-imported library.
 
 #### Scenario: State survives reload
 
@@ -28,10 +26,18 @@ A single user action that changes several records (deleting a feed and its entri
 - **THEN** the app keeps running against whatever it has already loaded and surfaces a warning suggesting a backup export
 - **AND** the failed action is reported rather than silently appearing to have succeeded
 
+### Requirement: Persisting costs in proportion to the change
+
+Persisting a change SHALL cost in proportion to what changed, not to the size of the library: changing one entry's read or bookmark state MUST NOT require rewriting unrelated entries. The library SHALL remain usable beyond the few megabytes a single serialised string can hold; the practical limit SHALL be the browser's storage quota for the origin rather than a fixed string ceiling.
+
 #### Scenario: Toggling one entry does not rewrite the library
 
 - **WHEN** the user toggles read or bookmark state on a single entry in a large library
 - **THEN** only that entry's stored record is written
+
+### Requirement: Multi-record changes are atomic
+
+A single user action that changes several records (deleting a feed and its entries, reparenting a folder's children, importing a library) SHALL be persisted atomically: either all of its records are written or none are, so an interrupted write cannot leave a partially deleted feed or a half-imported library.
 
 #### Scenario: A multi-record change is all-or-nothing
 
@@ -41,8 +47,6 @@ A single user action that changes several records (deleting a feed and its entri
 ### Requirement: Versioned data with migration
 
 The local database SHALL carry a schema version. Schema upgrades SHALL be forward-only: when the app opens a database written by an earlier version of itself, it SHALL upgrade that database in place to the current schema rather than discarding it, preserving existing read and bookmark state.
-
-The system SHALL NOT migrate a library saved by a version that persisted to a single serialised browser-storage string. Such a payload SHALL NOT be loaded into the library; the app SHALL start from an empty library and the user SHALL restore from an export (see _Rescue of a pre-database library_). This is a deliberate one-time break, taken instead of carrying migration code for that format.
 
 #### Scenario: Older payload is migrated
 
@@ -54,6 +58,10 @@ The system SHALL NOT migrate a library saved by a version that persisted to a si
 
 - **WHEN** the app opens a local database written by a _newer_ version of the app
 - **THEN** it does not destroy or rewrite that data, and reports that the stored library was written by a newer version
+
+### Requirement: No migration of a pre-database library
+
+The system SHALL NOT migrate a library saved by a version that persisted to a single serialised browser-storage string. Such a payload SHALL NOT be loaded into the library; the app SHALL start from an empty library and the user SHALL restore from an export (see _Rescue of a pre-database library_). This is a deliberate one-time break, taken instead of carrying migration code for that format.
 
 #### Scenario: A pre-database payload is not loaded
 
@@ -113,7 +121,7 @@ Opening the local database SHALL be asynchronous. Until it is open, the system S
 
 The system SHALL treat eviction of its local database as a normal condition. When the database is found missing or empty, the app SHALL start from an empty library without error and SHALL NOT present the loss as a crash or an unavailable store.
 
-The system is NOT required to report that an eviction happened, because it cannot detect one. Browsers evict a whole origin: IndexedDB, localStorage, Cache Storage and cookies are removed together, so no marker can survive to distinguish an evicted library from a first run. The two states are identical on the next launch. Any requirement to report the loss would be unimplementable, so recovery is specified as a silent, clean start instead. Reducing the likelihood of eviction — for example by requesting persistent storage — is a separate concern and is not specified here.
+The system is NOT required to report that an eviction happened, because it cannot detect one: browsers evict a whole origin at once, so no marker survives to tell an evicted library from a first run.
 
 #### Scenario: Store was evicted between sessions
 
