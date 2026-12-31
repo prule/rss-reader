@@ -72,7 +72,7 @@ export function Header() {
   return (
     <header className="header">
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, minWidth: 0 }}>
-        <span className="brand">RSS Reader</span>
+        <h1 className="brand">RSS Reader</h1>
         <span className="brand-badge">Local</span>
         <span className="crumb">{crumb}</span>
       </div>

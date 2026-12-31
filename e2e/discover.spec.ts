@@ -2,13 +2,11 @@ import { Ensure, isPresent, not } from '@serenity-js/assertions';
 import { Wait } from '@serenity-js/core';
 import { Click, Enter, Navigate } from '@serenity-js/web';
 import type { Route, Request } from '@playwright/test';
-import { describe, it, test } from '@serenity-js/playwright-test';
+import { CheckAccessibility } from './screenplay/accessibility';
+import { describe, it, test } from './screenplay/serenity';
 import { AddFeedDialog, LibraryView } from './screenplay/views';
 
-// This spec stubs the relay with page.route, so the actor must browse the very
-// page the test routes. Use serenity-js/playwright-test's default page-bound
-// cast (not the project's browser-context harness) and block the PWA service
-// worker, which would otherwise intercept the relay fetches before page.route.
+// The PWA service worker would otherwise intercept the relay fetches before page.route.
 test.use({ serviceWorkers: 'block' });
 
 // A minimal RSS document the stubbed relay returns for a feed fetch.
@@ -64,6 +62,7 @@ describe('Discovering feeds from a site URL', () => {
       Enter.theValue('https://site.example').into(AddFeedDialog.urlField()),
       Click.on(AddFeedDialog.subscribeButton()),
       Wait.until(AddFeedDialog.feedsFound(), isPresent()),
+      CheckAccessibility.ofTheScreen(),
       // Both are selected by default; unchecking Site AI leaves only Site Main.
       Click.on(AddFeedDialog.candidate('Site AI')),
       Click.on(AddFeedDialog.addSelectedButton()),
@@ -96,6 +95,7 @@ describe('Discovering feeds from a site URL', () => {
       Enter.theValue('https://site.example').into(AddFeedDialog.urlField()),
       Click.on(AddFeedDialog.subscribeButton()),
       Wait.until(AddFeedDialog.noFeedsFound(), isPresent()),
+      CheckAccessibility.ofTheScreen(),
       Click.on(AddFeedDialog.addAnywayButton()),
       // Added as-is: relay returns 415 for the bare site, so it lands named from host.
       Wait.until(LibraryView.treeNamed('site.example'), isPresent()),

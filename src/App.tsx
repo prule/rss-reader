@@ -54,12 +54,12 @@ export function App({ open = openLibrary }: Readonly<{ open?: typeof openLibrary
       <div className="app">
         <div className="app-col">
           <Header />
-          <div className="panes">
+          <main className="panes">
             <div className="db-state" role="alert">
               <p className="db-state-title">Storage unavailable</p>
               <p className="db-state-detail">{storageNotice}</p>
             </div>
-          </div>
+          </main>
           <StatusBar />
         </div>
         <UpdatePrompt {...update} />
@@ -71,7 +71,7 @@ export function App({ open = openLibrary }: Readonly<{ open?: typeof openLibrary
     <div className="app">
       <div className="app-col">
         <Header />
-        <div className="panes">
+        <main className="panes">
           {ready ? (
             <>
               <Sidebar />
@@ -83,7 +83,7 @@ export function App({ open = openLibrary }: Readonly<{ open?: typeof openLibrary
               <p className="db-state-detail">Loading your library…</p>
             </div>
           )}
-        </div>
+        </main>
         <StatusBar />
       </div>
       <AddFeedDialog />

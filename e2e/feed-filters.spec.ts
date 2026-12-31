@@ -1,8 +1,9 @@
 import { Ensure, includes, isPresent, matches, not } from '@serenity-js/assertions';
 import { Wait } from '@serenity-js/core';
 import { Click, Navigate, Text } from '@serenity-js/web';
-import { expect, type Route, type Request } from '@playwright/test';
-import { describe, it, test } from '@serenity-js/playwright-test';
+import type { Route, Request } from '@playwright/test';
+import { CheckAccessibility } from './screenplay/accessibility';
+import { describe, expect, it, test } from './screenplay/serenity';
 import { ReloadLibrary } from './screenplay/library';
 import { FeedPreviewDialog, PreviewFeed, UnreadBadge } from './screenplay/feedFilters';
 import { LibraryView } from './screenplay/views';
@@ -77,6 +78,7 @@ describe('Filtering noisy feeds on ingestion', () => {
       PreviewFeed.muteFacet('Media types', 'audio'),
       Ensure.that(Text.of(FeedPreviewDialog.matchSummary()), includes('Matching 1 of 3')),
       Ensure.that(Text.of(FeedPreviewDialog.matchSummary()), matches(/2 filtered/i)),
+      CheckAccessibility.ofTheScreen(),
 
       PreviewFeed.subscribe(),
       Wait.until(LibraryView.treeNamed('Noisy Tech Daily'), isPresent()),

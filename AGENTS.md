@@ -30,10 +30,4 @@ Deliberate deviations, recorded in `openspec/config.yaml`: the `relay/` Worker i
 - `docs/rules/` is vendored: **never edit it here**. Change it in `prule/engineering-rules`, then run `git subtree pull --prefix docs/rules https://github.com/prule/engineering-rules.git main --squash`. Merge that PR with a merge commit, or the next pull fails.
 - release-please sets the version: never bump it by hand. Each push to `main` opens or updates a release PR; merging that PR bumps `package.json`, writes `CHANGELOG.md` and tags the release.
 - E2e tests use port 4173 and reuse a server already on it, even another project's. `CI=1` makes them start their own or fail.
-- In e2e tests, an actor from `e2e/screenplay/serenity.ts` has its own page, so a stub on the test's `page` never applies. Stub through an interaction, as `e2e/screenplay/appInfo.ts` does.
-
-## Not yet aligned with the rules
-
-Gaps to close, not choices; do not copy them.
-
-- No `axe` check in the e2e journeys (B-16).
+- Every e2e spec takes `describe` and `it` from `e2e/screenplay/serenity.ts`, which ends each journey with an axe check of its last screen. Check any dialog the journey closes with `CheckAccessibility.ofTheScreen()`.

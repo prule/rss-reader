@@ -33,7 +33,7 @@ export function RescuePrompt() {
         <i className="corner tr" />
         <i className="corner bl" />
         <i className="corner br" />
-        <h4>Old library found</h4>
+        <h2>Old library found</h2>
         <p className="rescue-detail">
           This version stores your library in a larger on-device database, and does not carry the
           old one over. Download it now and restore it with Import — this is the only time it is

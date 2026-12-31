@@ -10,32 +10,33 @@
 
 ## Status
 
-| #    | Outcome                                                       | Status      | PR  |
-| ---- | ------------------------------------------------------------- | ----------- | --- |
-| B-1  | Deleting a feed never loses entries by accident               | To do       |     |
-| B-2  | Importing a file never wipes the library by accident          | To do       |     |
-| B-13 | Known vulnerabilities and broken journeys cannot reach `main` | Done        | #23 |
-| B-14 | A slow or malformed reply never leaves the reader stuck       | To do       |     |
-| B-15 | One failing part does not blank the app                       | To do       |     |
-| B-3  | The README and specs describe the app as it is                | To do       |     |
-| B-4  | Every feed that discovery offers can be read                  | To do       |     |
-| B-5  | The reader is usable on a phone                               | To do       |     |
-| B-16 | The reader works by keyboard and with assistive technology    | To do       |     |
-| B-6  | Feeds move to and from other readers with OPML                | To do       |     |
-| B-7  | Search finds any stored entry                                 | To do       |     |
-| B-8  | Unread can be viewed for one folder or feed                   | To do       |     |
-| B-9  | A broken feed is visible, with the reason                     | To do       |     |
-| B-17 | The reader knows when they are offline                        | To do       |     |
-| B-10 | The library does not grow forever                             | To do       |     |
-| B-20 | A reader can filter noisy feeds on the way in                 | Done        | #8  |
-| B-21 | A reader can mute or highlight entries in one click           | To do       |     |
-| B-22 | Duplicate stories across feeds appear once                    | To do       |     |
-| B-23 | A reader can browse a topic across all feeds                  | To do       |     |
-| B-24 | Noisy feeds can be skimmed without unread-count guilt         | To do       |     |
-| B-11 | Deploying is one documented command                           | To do       |     |
-| B-18 | A maintainer can see why the relay failed                     | To do       |     |
-| B-19 | Deliberate deviations from the rules are recorded             | To do       |     |
-| B-12 | The repo meets the engineering rules                          | In progress |     |
+| #    | Outcome                                                       | Status | PR          |
+| ---- | ------------------------------------------------------------- | ------ | ----------- |
+| B-1  | Deleting a feed never loses entries by accident               | To do  |             |
+| B-2  | Importing a file never wipes the library by accident          | To do  |             |
+| B-13 | Known vulnerabilities and broken journeys cannot reach `main` | Done   | #23         |
+| B-14 | A slow or malformed reply never leaves the reader stuck       | To do  |             |
+| B-15 | One failing part does not blank the app                       | To do  |             |
+| B-3  | The README and specs describe the app as it is                | To do  |             |
+| B-4  | Every feed that discovery offers can be read                  | To do  |             |
+| B-25 | Every screen is readable and well structured                  | Done   | #24         |
+| B-5  | The reader is usable on a phone                               | To do  |             |
+| B-16 | The reader works by keyboard and with assistive technology    | To do  |             |
+| B-6  | Feeds move to and from other readers with OPML                | To do  |             |
+| B-7  | Search finds any stored entry                                 | To do  |             |
+| B-8  | Unread can be viewed for one folder or feed                   | To do  |             |
+| B-9  | A broken feed is visible, with the reason                     | To do  |             |
+| B-17 | The reader knows when they are offline                        | To do  |             |
+| B-10 | The library does not grow forever                             | To do  |             |
+| B-20 | A reader can filter noisy feeds on the way in                 | Done   | #8          |
+| B-21 | A reader can mute or highlight entries in one click           | To do  |             |
+| B-22 | Duplicate stories across feeds appear once                    | To do  |             |
+| B-23 | A reader can browse a topic across all feeds                  | To do  |             |
+| B-24 | Noisy feeds can be skimmed without unread-count guilt         | To do  |             |
+| B-11 | Deploying is one documented command                           | To do  |             |
+| B-18 | A maintainer can see why the relay failed                     | To do  |             |
+| B-19 | Deliberate deviations from the rules are recorded             | To do  |             |
+| B-12 | The repo meets the engineering rules                          | Done   | #9–#15, #20 |
 
 ## How to write an item
 
@@ -93,6 +94,13 @@
 - **We know it's done when**: every type of feed that discovery offers gives entries when added. Either reading JSON feeds or no longer offering them meets this.
 - **Depends on**: B-3.
 
+### B-25 Every screen is readable and well structured
+
+- **Outcome**: a reader with low vision can read all the text, and a screen reader can find its way around each screen.
+- **Why now**: split from B-16, because it does not depend on the phone layout.
+- **We know it's done when**: every e2e journey ends with an axe check that fails on any violation, and so does each dialog a journey opens.
+- **Not in this item**: working the app by keyboard, dialog focus, a skip link and reduced motion, which are B-16.
+
 ### B-5 The reader is usable on a phone
 
 - **Outcome**: a reader can browse feeds, pick an entry and read it on a phone.
@@ -104,7 +112,7 @@
 
 - **Outcome**: a reader who does not use a mouse can do everything the app offers.
 - **Why now**: sidebar and entry rows cannot be reached with Tab; J/K covers entries but not feeds. It follows B-5 because both change the same rows.
-- **We know it's done when**: every action except drag and drop works by keyboard alone, and moving a feed has a keyboard alternative; dialogs keep focus inside, close on `Escape` and return focus; there is a skip link; reduced motion is honoured; every e2e journey passes an axe check.
+- **We know it's done when**: every action except drag and drop works by keyboard alone, and moving a feed has a keyboard alternative; dialogs keep focus inside, close on `Escape` and return focus; there is a skip link; reduced motion is honoured.
 - **Depends on**: B-5.
 
 ### B-6 Feeds move to and from other readers with OPML
@@ -219,7 +227,7 @@
   - [x] **Deployed app**: `.env.example`, the `VITE_RELAY_URL` check and `public/_headers`; an About item and in-app feedback. Changes behaviour, so it gets an OpenSpec change.
   - [x] **Releases**: release-please sets the version the About item shows.
   - [x] **Docs**: `AGENTS.md` under 50 lines, and `docs/subsystems.md`.
-  - The axe check closes with B-16.
+  - The axe check closes with B-25.
 
 ## Not yet items
 

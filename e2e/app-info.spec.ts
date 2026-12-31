@@ -12,6 +12,7 @@ import {
   Value,
 } from '@serenity-js/web';
 import pkg from '../package.json' with { type: 'json' };
+import { CheckAccessibility } from './screenplay/accessibility';
 import { AppInfo, FeedbackForm } from './screenplay/appInfo';
 import { describe, expect, it } from './screenplay/serenity';
 import { AddFeedDialog } from './screenplay/views';
@@ -21,6 +22,7 @@ describe('About and feedback', () => {
     await actor.attemptsTo(Navigate.to('/'), Click.on(AppInfo.aboutItem()));
     expect(await actor.answer(Text.of(AppInfo.aboutDialog()))).toContain(pkg.version);
     await actor.attemptsTo(
+      CheckAccessibility.ofTheScreen(),
       Press.the('n'),
       Ensure.that(AddFeedDialog.urlField(), not(isPresent())),
       Press.the(Key.Escape),

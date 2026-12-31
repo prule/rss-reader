@@ -1,5 +1,6 @@
 import { Ensure, isPresent, not } from '@serenity-js/assertions';
 import { Click, Enter, isVisible, Navigate } from '@serenity-js/web';
+import { CheckAccessibility } from './screenplay/accessibility';
 import { describe, it } from './screenplay/serenity';
 import { ReloadLibrary, SeedLibrary, type SeedLibraryData } from './screenplay/library';
 import { LibraryView } from './screenplay/views';
@@ -45,6 +46,7 @@ describe('Bookmarks', () => {
       Click.on(LibraryView.tagChip('Technology')),
       Enter.theValue('anycast').into(LibraryView.bookmarkSearch()),
       Ensure.that(LibraryView.entry('e1'), isPresent()),
+      CheckAccessibility.ofTheScreen(),
       Enter.theValue('zzznotfound').into(LibraryView.bookmarkSearch()),
       Ensure.that(LibraryView.entry('e1'), not(isVisible())),
     );

@@ -94,7 +94,7 @@ export function EntryList() {
     <section className="list-col" aria-label="Entries">
       <div className="list-head">
         <div className="list-head-row">
-          <h4 className="list-title">{title}</h4>
+          <h2 className="list-title">{title}</h2>
           <button
             className="btn btn-ghost"
             onClick={() =>
