@@ -68,7 +68,6 @@ The pre-push hook and CI both run `./run verify`: formatting, OpenSpec validatio
 
 These predate the switch to the engineering rules. They are gaps to close, not choices; do not copy them.
 
-- No `renovate.json`, and `package.json` has version ranges (`^`), not exact pins.
 - No duplication check or `pnpm audit`.
 - ESLint, not oxlint.
 - `.githooks`, not Husky and lint-staged.

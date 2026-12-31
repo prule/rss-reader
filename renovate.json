@@ -1,0 +1,11 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>prule/renovate-config:node"],
+  "packageRules": [
+    {
+      "description": "Vendored: change engineering-rules instead",
+      "matchFileNames": ["docs/rules/**"],
+      "enabled": false
+    }
+  ]
+}
