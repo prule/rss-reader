@@ -218,7 +218,7 @@
   - [x] **Code**: everything under Code above, and no duplication allowed (`threshold` 0 in `.jscpd.json`).
   - [x] **Deployed app**: `.env.example`, the `VITE_RELAY_URL` check and `public/_headers`; an About item and in-app feedback. Changes behaviour, so it gets an OpenSpec change.
   - [ ] **Releases**: release-please sets the version the About item shows.
-  - [ ] **Docs**: `AGENTS.md` under 50 lines, and `docs/subsystems.md`.
+  - [x] **Docs**: `AGENTS.md` under 50 lines, and `docs/subsystems.md`.
   - `pnpm audit` closes with B-13 and the axe check with B-16.
 
 ## Not yet items
