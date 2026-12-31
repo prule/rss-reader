@@ -5,8 +5,9 @@ set -e
 # core.hooksPath makes git skip .git/hooks, where the VM's secret scan lives.
 if command -v devvm-secret-scan > /dev/null; then devvm-secret-scan || exit 1; fi
 
-staged=$(git diff --cached --name-only --diff-filter=ACMR)
-[ -z "$staged" ] && exit 0
+# NUL-separated, so file names with spaces survive.
+staged() { git diff --cached --name-only -z --diff-filter=ACMR; }
+git diff --cached --quiet --diff-filter=ACMR && exit 0
 
 if ! command -v pnpm >/dev/null 2>&1; then
   echo "pre-commit: pnpm not on PATH — skipping formatting. CI will check it." >&2
@@ -14,7 +15,7 @@ if ! command -v pnpm >/dev/null 2>&1; then
 fi
 
 # Only the staged files: fast, quiet, and .prettierignore still applies.
-echo "$staged" | xargs pnpm exec prettier --write --ignore-unknown --log-level warn --
+staged | xargs -0 pnpm exec prettier --write --ignore-unknown --log-level warn --
 
 # Re-stage only what was already staged; never `git add .`
-echo "$staged" | xargs git add --
+staged | xargs -0 git add --

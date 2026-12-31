@@ -12,5 +12,5 @@
     "strict": true,
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "relay/worker.ts"]
+  "include": ["*.config.ts", "relay"]
 }

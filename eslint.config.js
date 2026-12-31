@@ -18,6 +18,9 @@ export default tseslint.config(
     ],
   },
 
+  // Every rule is an error or off: a warning is a finding nobody has to fix.
+  { linterOptions: { reportUnusedDisableDirectives: 'error' } },
+
   js.configs.recommended,
   ...tseslint.configs.recommended,
 
@@ -30,7 +33,11 @@ export default tseslint.config(
     plugins: { 'react-refresh': reactRefresh },
     extends: [reactHooks.configs.flat['recommended-latest']],
     rules: {
-      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      'react-refresh/only-export-components': ['error', { allowConstantExport: true }],
+      // The preset leaves these three at 'warn'.
+      'react-hooks/exhaustive-deps': 'error',
+      'react-hooks/incompatible-library': 'error',
+      'react-hooks/unsupported-syntax': 'error',
       // The library lives in IndexedDB (src/lib/db). localStorage is capped at
       // ~5MB and rewrites the whole payload per change — the ceiling this app
       // moved off. Only the legacy-rescue module may read the old key.

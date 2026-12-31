@@ -1,9 +1,9 @@
 import { Ensure, equals, isPresent } from '@serenity-js/assertions';
 import { By, Click, Navigate, PageElement, Text } from '@serenity-js/web';
 import { describe, it } from './screenplay/serenity';
-import { ReloadLibrary, SeedLibrary } from './screenplay/library';
+import { ReloadLibrary, SeedLibrary, type SeedLibraryData } from './screenplay/library';
 
-const SEED = {
+const SEED: SeedLibraryData = {
   nodes: [
     { id: 's1', type: 'feed', name: 'Longreads', parentId: null, collapsed: false, url: 'u' },
   ],

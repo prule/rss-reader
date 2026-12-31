@@ -1,9 +1,9 @@
 import { Ensure, isPresent, not } from '@serenity-js/assertions';
 import { By, Click, Enter, isVisible, Navigate, PageElement } from '@serenity-js/web';
 import { describe, it } from './screenplay/serenity';
-import { ReloadLibrary, SeedLibrary } from './screenplay/library';
+import { ReloadLibrary, SeedLibrary, type SeedLibraryData } from './screenplay/library';
 
-const SEED = {
+const SEED: SeedLibraryData = {
   nodes: [
     { id: 'f_tech', type: 'folder', name: 'Technology', parentId: null, collapsed: false },
     {

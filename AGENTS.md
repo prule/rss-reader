@@ -62,7 +62,7 @@ Deliberate, and recorded in `openspec/config.yaml`:
   feed XML around CORS, stores nothing.
 - E2E uses Serenity/JS for its Screenplay tests.
 
-The pre-push hook and CI both run `./run verify`: formatting, lint, types, build, unit and e2e tests. CI skips Markdown-only changes.
+The pre-push hook and CI both run `./run verify`: formatting, OpenSpec validation, lint, types, build, unit and e2e tests. CI skips Markdown-only changes, except under `openspec/`.
 
 ## Not yet aligned with the rules
 

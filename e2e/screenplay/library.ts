@@ -8,8 +8,8 @@
 // than building a schema of its own. A test that reproduced the Dexie schema
 // would keep passing after the real one changed underneath it.
 import { AnswersQuestions, Interaction, Question, UsesAbilities } from '@serenity-js/core';
-import { BrowseTheWebWithPlaywright } from '@serenity-js/playwright';
-import type { Page } from 'playwright-core';
+import { BrowseTheWebWithPlaywright, type PlaywrightPage } from '@serenity-js/playwright';
+import type { Page } from '@playwright/test';
 
 export const LIBRARY_DB = 'rss-reader-pwa';
 export const LEGACY_KEY = 'rss-reader-pwa.library.v1';
@@ -48,7 +48,8 @@ export interface SeedLibraryData {
 
 /** Reach the Playwright page behind the actor, for the few native mechanics. */
 async function nativePage(actor: UsesAbilities & AnswersQuestions): Promise<Page> {
-  const page = await BrowseTheWebWithPlaywright.as(actor).currentPage();
+  // Typed as the general Page, but this ability only makes Playwright ones.
+  const page = (await BrowseTheWebWithPlaywright.as(actor).currentPage()) as PlaywrightPage;
   return await page.nativePage();
 }
 
