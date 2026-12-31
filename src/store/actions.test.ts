@@ -119,7 +119,7 @@ describe('tree actions', () => {
     await actions.newFolder();
     const folders = (await storedNodes()).filter((n) => n.name === 'New Folder');
     expect(folders).toHaveLength(1);
-    expect(useStore.getState().renamingId).toBe(folders[0].id);
+    expect(useStore.getState().renamingId).toBe(folders[0]!.id);
   });
 });
 

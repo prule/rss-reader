@@ -1,0 +1,84 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "unicorn", "oxc", "import", "vitest"],
+  "categories": { "correctness": "error" },
+  "options": { "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
+  "env": { "browser": true, "node": true },
+  "ignorePatterns": [
+    "dist/",
+    "dev-dist/",
+    "coverage/",
+    "test-results/",
+    "playwright-report/",
+    ".wrangler/",
+    "docs/rules/",
+    "RSS reader design/"
+  ],
+  "rules": {
+    // Rules worth failing on that oxlint does not count as correctness.
+    "eslint/no-array-constructor": "error",
+    "eslint/no-case-declarations": "error",
+    "eslint/no-empty": "error",
+    "eslint/no-fallthrough": "error",
+    "eslint/no-prototype-builtins": "error",
+    "eslint/no-regex-spaces": "error",
+    "eslint/no-useless-assignment": "error",
+    "eslint/no-var": "error",
+    "eslint/prefer-const": "error",
+    "eslint/prefer-rest-params": "error",
+    "eslint/prefer-spread": "error",
+    "eslint/preserve-caught-error": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-empty-object-type": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-namespace": "error",
+    "typescript/no-require-imports": "error",
+    "typescript/no-unnecessary-type-constraint": "error",
+    "typescript/no-unsafe-function-type": "error",
+    // The compiler checks a mock where it is passed, and an expect that narrows a union
+    // makes the conditional ones after it safe.
+    "vitest/require-mock-type-parameters": "off",
+    "vitest/require-to-throw-message": "off",
+    "vitest/no-conditional-expect": "off",
+    // Vitest takes a failure message as the second argument.
+    "vitest/valid-expect": ["error", { "maxArgs": 2 }]
+  },
+  "overrides": [
+    {
+      "files": ["src/**/*.{ts,tsx}"],
+      "rules": {
+        "react/rules-of-hooks": "error",
+        "react/unsupported-syntax": "error",
+        "react/only-export-components": ["error", { "allowConstantExport": true }],
+        // The library lives in IndexedDB (src/lib/db). localStorage is capped at ~5MB and
+        // rewrites the whole payload per change: the ceiling this app moved off. Only the
+        // legacy-rescue module may read the old key.
+        "eslint/no-restricted-globals": [
+          "error",
+          {
+            "name": "localStorage",
+            "message": "Persist through src/lib/db/repository.ts — localStorage is not the store."
+          }
+        ],
+        "eslint/no-restricted-properties": [
+          "error",
+          {
+            "object": "window",
+            "property": "localStorage",
+            "message": "Persist through src/lib/db/repository.ts — localStorage is not the store."
+          }
+        ]
+      }
+    },
+    {
+      // The one module allowed to touch the retired localStorage key, so a library saved by an
+      // older build can still be rescued to a file. See openspec/specs/library-persistence,
+      // "Rescue of a pre-database library".
+      "files": ["src/lib/rescue.ts", "src/lib/rescue.test.ts", "src/App.smoke.test.tsx"],
+      "rules": {
+        "eslint/no-restricted-globals": "off",
+        "eslint/no-restricted-properties": "off"
+      }
+    }
+  ]
+}

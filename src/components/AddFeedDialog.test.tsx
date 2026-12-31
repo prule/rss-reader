@@ -162,7 +162,7 @@ describe('AddFeedDialog — preview and filter', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }));
 
     await waitFor(() => expect(mockSubPreview).toHaveBeenCalledTimes(1));
-    const [, title, parent, filters] = mockSubPreview.mock.calls[0];
+    const [, title, parent, filters] = mockSubPreview.mock.calls[0]!;
     expect(title).toBe('Daily News');
     expect(parent).toBeNull();
     expect(filters.muteCategories).toEqual(['Sponsored']);

@@ -35,7 +35,7 @@ describe('CSV export/import', () => {
   it('escapes commas and quotes so parsing round-trips', () => {
     const csv = buildCSV(library().nodes, library().entries);
     const rows = parseCSV(csv);
-    const titles = rows.slice(1).map((r) => r[rows[0].indexOf('title')]);
+    const titles = rows.slice(1).map((r) => r[rows[0]!.indexOf('title')]);
     expect(titles).toContain('Map, maker "quote"');
   });
 

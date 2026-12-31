@@ -169,7 +169,7 @@ describe('single-entry writes', () => {
     // Untouched rows are byte-identical; only b changed.
     expect(byId(after).a).toEqual(byId(before).a);
     expect(byId(after).c).toEqual(byId(before).c);
-    expect(byId(after).b.read).toBe(1);
+    expect(byId(after).b!.read).toBe(1);
   });
 
   it('toggles a bookmark on one row', async () => {
@@ -279,7 +279,7 @@ describe('merging refreshed items', () => {
 
   it('preserves read and bookmark state across a refresh', async () => {
     await repo.mergeFeedItems('s1', [item('g1')], db);
-    const stored = (await db.entries.where('guid').equals('g1').toArray())[0];
+    const stored = (await db.entries.where('guid').equals('g1').toArray())[0]!;
     await repo.patchEntry(stored.id, { read: true, marked: true }, db);
 
     await repo.mergeFeedItems('s1', [item('g1'), item('g2')], db);
@@ -351,9 +351,9 @@ describe('merging refreshed items', () => {
       db,
     );
     expect(filteredPage.entries.map((e) => e.guid)).toEqual(['g_mute']);
-    expect(filteredPage.entries[0].filtered).toBe(true);
-    expect(filteredPage.entries[0].categories).toEqual(['Sponsored']);
-    expect(filteredPage.entries[0].mediaTypes).toEqual(['audio']);
+    expect(filteredPage.entries[0]!.filtered).toBe(true);
+    expect(filteredPage.entries[0]!.categories).toEqual(['Sponsored']);
+    expect(filteredPage.entries[0]!.mediaTypes).toEqual(['audio']);
   });
 });
 

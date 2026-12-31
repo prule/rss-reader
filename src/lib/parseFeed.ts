@@ -47,9 +47,9 @@ function decodeText(s: string): string {
 function firstText(parent: Element, ...localNames: string[]): string {
   for (const name of localNames) {
     const els = parent.getElementsByTagName(name);
-    for (let i = 0; i < els.length; i++) {
+    for (const el of els) {
       // Only direct-ish descendants matter; take the first non-empty text.
-      const text = els[i].textContent?.trim();
+      const text = el.textContent?.trim();
       if (text) return text;
     }
   }
@@ -73,7 +73,7 @@ function dedupeCaseInsensitive(values: string[]): string[] {
 /** Normalize a MIME type or media medium into a concise media type label. */
 function normalizeMediaType(raw: string | null | undefined): string | null {
   if (!raw) return null;
-  const clean = raw.split(';')[0].trim().toLowerCase();
+  const clean = (raw.split(';')[0] ?? '').trim().toLowerCase();
   if (!clean) return null;
   if (clean === 'audio' || clean.startsWith('audio/')) return 'audio';
   if (clean === 'video' || clean.startsWith('video/')) return 'video';
@@ -184,9 +184,9 @@ function atomEntry(entry: Element): ParsedItem {
   // Prefer a rel="alternate" link, else the first link's href.
   let link: string | null = null;
   const links = entry.getElementsByTagName('link');
-  for (let i = 0; i < links.length; i++) {
-    const rel = links[i].getAttribute('rel');
-    const href = links[i].getAttribute('href');
+  for (const el of links) {
+    const rel = el.getAttribute('rel');
+    const href = el.getAttribute('href');
     if (!href) continue;
     if (rel === 'alternate' || rel === null) {
       link = href;

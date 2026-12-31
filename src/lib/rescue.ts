@@ -8,8 +8,8 @@
 //
 // The key is removed once the user has accepted or declined, and nothing ever
 // writes to it again — so removal is itself the "already offered" record and no
-// separate marker is needed. The ESLint localStorage ban is lifted for this file
-// only; see eslint.config.js.
+// separate marker is needed. The oxlint localStorage ban is lifted for this file
+// only; see .oxlintrc.json.
 import { download, stamp, type JsonExport } from './exporters';
 
 export const LEGACY_KEY = 'rss-reader-pwa.library.v1';

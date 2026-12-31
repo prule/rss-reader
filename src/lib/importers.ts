@@ -64,9 +64,10 @@ export function parseCSV(text: string): string[][] {
 
 export function fromCSV(text: string): LibraryData {
   const rows = parseCSV(text);
-  if (rows.length < 2) throw new Error('CSV has no rows');
+  const [header] = rows;
+  if (!header || rows.length < 2) throw new Error('CSV has no rows');
 
-  const head = rows[0].map((h) => h.trim().toLowerCase());
+  const head = header.map((h) => h.trim().toLowerCase());
   const col = (name: string) => head.indexOf(name);
 
   const nodes: LibraryNode[] = [];
