@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
 import { entry, sampleTree } from './test/fixtures';
 import { resetLibrary, seedLibrary, settle } from './test/db';
 import { LEGACY_KEY } from './lib/rescue';
-import * as open from './lib/db/open';
+import type { OpenOutcome } from './lib/db/open';
 
 beforeEach(async () => {
   await resetLibrary();
@@ -12,7 +12,6 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  vi.restoreAllMocks();
   window.localStorage.clear();
   await resetLibrary();
 });
@@ -35,13 +34,11 @@ describe('asynchronous startup', () => {
   it('shows a loading state instead of an empty library before the first read', async () => {
     // Hold the open pending so the shell is caught mid-startup.
     let release: () => void = () => {};
-    vi.spyOn(open, 'openLibrary').mockReturnValue(
-      new Promise((resolve) => {
-        release = () => resolve({ status: 'ready' });
-      }),
-    );
+    const opening = new Promise<OpenOutcome>((resolve) => {
+      release = () => resolve({ status: 'ready' });
+    });
 
-    render(<App />);
+    render(<App open={() => opening} />);
 
     expect(screen.getByTestId('library-loading')).toBeInTheDocument();
     // No empty state is claimed for a library that has not been read.
@@ -53,13 +50,13 @@ describe('asynchronous startup', () => {
   });
 
   it('reports an unopenable database and suggests a backup', async () => {
-    vi.spyOn(open, 'openLibrary').mockResolvedValue({
+    const outcome: OpenOutcome = {
       status: 'unavailable',
       reason: 'blocked',
       message: 'Local storage is unavailable — import a backup to restore your library',
-    });
+    };
 
-    render(<App />);
+    render(<App open={async () => outcome} />);
     await settle();
 
     expect(screen.getByRole('alert')).toBeInTheDocument();
@@ -70,13 +67,13 @@ describe('asynchronous startup', () => {
   });
 
   it('reports a database written by a newer version without destroying it', async () => {
-    vi.spyOn(open, 'openLibrary').mockResolvedValue({
+    const outcome: OpenOutcome = {
       status: 'unavailable',
       reason: 'newer-version',
       message: 'This library was saved by a newer version of RSS Reader — update to open it',
-    });
+    };
 
-    render(<App />);
+    render(<App open={async () => outcome} />);
     await settle();
 
     expect(screen.getByText(/newer version/i)).toBeInTheDocument();

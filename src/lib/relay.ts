@@ -22,52 +22,40 @@ export interface DiscoveredFeed {
   title: string;
 }
 
+/** What the app needs from the relay. Passed in, so tests need no network. */
+export interface Relay {
+  discoverFeeds: (pageUrl: string) => Promise<DiscoveredFeed[]>;
+  fetchFeedText: (feedUrl: string) => Promise<string>;
+}
+
+/** Send one request to the relay. Any failure is thrown as a FeedFetchError. */
+async function request(mode: 'discover' | 'url', target: string): Promise<Response> {
+  let res: Response;
+  try {
+    res = await fetch(`${RELAY_BASE}?${mode}=${encodeURIComponent(target)}`);
+  } catch {
+    throw new FeedFetchError('Could not reach the relay', 'relay-error');
+  }
+  if (res.ok) return res;
+
+  const body = (await res.json().catch(() => null)) as { kind?: string; error?: string } | null;
+  const kind =
+    body?.kind === 'unreachable' || body?.kind === 'upstream-error' ? body.kind : 'relay-error';
+  throw new FeedFetchError(body?.error ?? `Relay responded ${res.status}`, kind);
+}
+
 /**
  * Ask the relay which feeds a page advertises. Returns the discovered feeds
  * (possibly empty); throws FeedFetchError when the page can't be reached.
  */
 export async function discoverFeeds(pageUrl: string): Promise<DiscoveredFeed[]> {
-  const endpoint = `${RELAY_BASE}?discover=${encodeURIComponent(pageUrl)}`;
-  let res: Response;
-  try {
-    res = await fetch(endpoint);
-  } catch {
-    throw new FeedFetchError('Could not reach the relay', 'relay-error');
-  }
-  if (!res.ok) {
-    let kind: FeedFetchError['kind'] = 'relay-error';
-    try {
-      const body = (await res.json()) as { kind?: string; error?: string };
-      if (body.kind === 'unreachable' || body.kind === 'upstream-error') kind = body.kind;
-      throw new FeedFetchError(body.error ?? `Relay responded ${res.status}`, kind);
-    } catch (err) {
-      if (err instanceof FeedFetchError) throw err;
-      throw new FeedFetchError(`Relay responded ${res.status}`, kind);
-    }
-  }
+  const res = await request('discover', pageUrl);
   const body = (await res.json()) as { feeds?: DiscoveredFeed[] };
   return Array.isArray(body.feeds) ? body.feeds : [];
 }
 
 /** Fetch a feed document's raw text via the relay. Throws FeedFetchError. */
 export async function fetchFeedText(feedUrl: string): Promise<string> {
-  const endpoint = `${RELAY_BASE}?url=${encodeURIComponent(feedUrl)}`;
-  let res: Response;
-  try {
-    res = await fetch(endpoint);
-  } catch {
-    throw new FeedFetchError('Could not reach the relay', 'relay-error');
-  }
-  if (!res.ok) {
-    let kind: FeedFetchError['kind'] = 'relay-error';
-    try {
-      const body = (await res.json()) as { kind?: string; error?: string };
-      if (body.kind === 'unreachable' || body.kind === 'upstream-error') kind = body.kind;
-      throw new FeedFetchError(body.error ?? `Relay responded ${res.status}`, kind);
-    } catch (err) {
-      if (err instanceof FeedFetchError) throw err;
-      throw new FeedFetchError(`Relay responded ${res.status}`, kind);
-    }
-  }
+  const res = await request('url', feedUrl);
   return res.text();
 }

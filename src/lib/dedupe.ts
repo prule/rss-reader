@@ -11,9 +11,14 @@ export interface MergeResult {
   added: number;
 }
 
-export function toEntry(item: ParsedItem, feedId: string, filtered = false): Entry {
+export function toEntry(
+  item: ParsedItem,
+  feedId: string,
+  filtered = false,
+  now: number = Date.now(),
+): Entry {
   const entry: Entry = {
-    id: makeId('e'),
+    id: makeId('e', now),
     feedId,
     title: item.title,
     author: item.author,

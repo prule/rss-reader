@@ -1,13 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-// Mock the relay so tests are deterministic and offline.
-vi.mock('./relay', () => ({
-  fetchFeedText: vi.fn(),
-  discoverFeeds: vi.fn(),
-  FeedFetchError: class extends Error {},
-}));
-
-import { fetchFeedText, discoverFeeds } from './relay';
+import type { Relay } from './relay';
 import {
   STALE_MS,
   addFromInput,
@@ -18,6 +10,7 @@ import {
   refreshFeed,
   subscribeFeed,
   subscribeFromPreview,
+  type FeedDeps,
 } from './feeds';
 import { emptyFeedFilters } from './feedFilters';
 import { useStore } from '../store/store';
@@ -28,8 +21,14 @@ import { fromJSON } from './importers';
 import { readLibrary } from './db/repository';
 import { resetLibrary, seedLibrary, storedNodes } from '../test/db';
 
-const mockFetch = vi.mocked(fetchFeedText);
-const mockDiscover = vi.mocked(discoverFeeds);
+// The relay and the clock are passed in, so tests are deterministic and offline.
+const NOW = Date.parse('2026-09-20T10:00:00Z');
+const mockFetch = vi.fn<Relay['fetchFeedText']>();
+const mockDiscover = vi.fn<Relay['discoverFeeds']>();
+const deps: FeedDeps = {
+  relay: { fetchFeedText: mockFetch, discoverFeeds: mockDiscover },
+  now: () => NOW,
+};
 
 const RSS = (title: string, guid: string) => `<rss><channel><title>${title}</title>
   <item><title>${guid} item</title><link>https://x/${guid}</link><guid>${guid}</guid></item>
@@ -58,7 +57,10 @@ describe('hostFrom', () => {
 describe('subscribeFeed', () => {
   it('creates a feed and imports entries, deriving the title from the feed', async () => {
     mockFetch.mockResolvedValueOnce(RSS('Ars Technica', 'a1'));
-    const id = await subscribeFeed({ url: 'https://ars.example/feed', name: '', parent: null });
+    const id = await subscribeFeed(
+      { url: 'https://ars.example/feed', name: '', parent: null },
+      deps,
+    );
     expect(id).toBeTruthy();
     const lib = await stored();
     expect(lib.nodes.find((n) => n.id === id)!.name).toBe('Ars Technica');
@@ -67,7 +69,10 @@ describe('subscribeFeed', () => {
 
   it('still creates the feed (named from host) when the first fetch fails', async () => {
     mockFetch.mockRejectedValueOnce(new Error('boom'));
-    const id = await subscribeFeed({ url: 'https://packet.example/rss', name: '', parent: null });
+    const id = await subscribeFeed(
+      { url: 'https://packet.example/rss', name: '', parent: null },
+      deps,
+    );
     const lib = await stored();
     expect(lib.nodes.find((n) => n.id === id)!.name).toBe('packet.example');
     expect(lib.entries).toHaveLength(0);
@@ -75,7 +80,7 @@ describe('subscribeFeed', () => {
   });
 
   it('ignores an empty submission', async () => {
-    const id = await subscribeFeed({ url: '  ', name: '', parent: null });
+    const id = await subscribeFeed({ url: '  ', name: '', parent: null }, deps);
     expect(id).toBeNull();
   });
 });
@@ -83,7 +88,7 @@ describe('subscribeFeed', () => {
 describe('addFromInput (smart add)', () => {
   it('subscribes directly when the URL is itself a feed (no discovery)', async () => {
     mockFetch.mockResolvedValueOnce(RSS('Ars', 'a1'));
-    const r = await addFromInput({ url: 'https://ars.example/feed', name: '', parent: null });
+    const r = await addFromInput({ url: 'https://ars.example/feed', name: '', parent: null }, deps);
     expect(r.kind).toBe('subscribed');
     expect(mockDiscover).not.toHaveBeenCalled();
     expect(await storedNodes()).toHaveLength(1);
@@ -95,7 +100,7 @@ describe('addFromInput (smart add)', () => {
       { url: 'https://tc.example/feed', type: 'rss', title: 'Main' },
       { url: 'https://tc.example/ai/feed', type: 'rss', title: 'AI' },
     ]);
-    const r = await addFromInput({ url: 'https://tc.example', name: '', parent: null });
+    const r = await addFromInput({ url: 'https://tc.example', name: '', parent: null }, deps);
     expect(r).toEqual({
       kind: 'discovered',
       candidates: [
@@ -109,7 +114,7 @@ describe('addFromInput (smart add)', () => {
   it('reports none-found when a page advertises no feeds', async () => {
     mockFetch.mockRejectedValueOnce(new Error('not a feed'));
     mockDiscover.mockResolvedValueOnce([]);
-    const r = await addFromInput({ url: 'https://empty.example', name: '', parent: null });
+    const r = await addFromInput({ url: 'https://empty.example', name: '', parent: null }, deps);
     expect(r.kind).toBe('none-found');
     expect(await storedNodes()).toHaveLength(0);
   });
@@ -117,13 +122,13 @@ describe('addFromInput (smart add)', () => {
   it('reports error and creates nothing when the site is unreachable', async () => {
     mockFetch.mockRejectedValueOnce(new Error('offline'));
     mockDiscover.mockRejectedValueOnce(new Error('offline'));
-    const r = await addFromInput({ url: 'https://down.example', name: '', parent: null });
+    const r = await addFromInput({ url: 'https://down.example', name: '', parent: null }, deps);
     expect(r.kind).toBe('error');
     expect(await storedNodes()).toHaveLength(0);
   });
 
   it('ignores an empty submission', async () => {
-    expect((await addFromInput({ url: '  ', name: '', parent: null })).kind).toBe('empty');
+    expect((await addFromInput({ url: '  ', name: '', parent: null }, deps)).kind).toBe('empty');
   });
 });
 
@@ -141,6 +146,7 @@ describe('addSelectedFeeds (batch)', () => {
         { url: 'https://tc.example/ai/feed', type: 'rss', title: 'AI (discovered)' },
       ],
       'fold',
+      deps,
     );
     const feeds = (await storedNodes()).filter((n) => n.type === 'feed');
     expect(feeds).toHaveLength(2);
@@ -153,6 +159,7 @@ describe('addSelectedFeeds (batch)', () => {
     await addSelectedFeeds(
       [{ url: 'https://x.example/feed', type: 'rss', title: 'Discovered Name' }],
       null,
+      deps,
     );
     const f = (await storedNodes()).find((n) => n.type === 'feed')!;
     expect(f.name).toBe('Discovered Name');
@@ -168,6 +175,7 @@ describe('addSelectedFeeds (batch)', () => {
         { url: 'https://tc.example/ai/feed', type: 'rss', title: 'AI' },
       ],
       null,
+      deps,
     );
     const { nodes, entries } = await stored();
     const restored = fromJSON(buildJSON({ nodes, entries }));
@@ -180,7 +188,7 @@ describe('refreshFeed / refreshAll', () => {
   it('refreshFeed merges new entries', async () => {
     await seedLibrary({ nodes: [feed('s1', 'A', null, 'https://a/feed')] });
     mockFetch.mockResolvedValueOnce(RSS('A', 'x1'));
-    const added = await refreshFeed('s1');
+    const added = await refreshFeed('s1', deps);
     expect(added).toBe(1);
     expect((await stored()).entries).toHaveLength(1);
   });
@@ -194,7 +202,7 @@ describe('refreshFeed / refreshAll', () => {
       if (url.includes('a/feed')) throw new Error('down');
       return RSS('B', 'b1');
     });
-    await refreshAll();
+    await refreshAll({}, deps);
     const lib = await stored();
     expect(lib.entries.filter((e) => e.feedId === 's2')).toHaveLength(1); // s2 refreshed
     expect(useStore.getState().refreshing).toBe(false);
@@ -211,18 +219,17 @@ describe('refresh staleness gating', () => {
   it('refreshFeed stamps fetchedAt on success', async () => {
     await seedLibrary({ nodes: [feed('s1', 'A', null, 'https://a/feed')] });
     mockFetch.mockResolvedValueOnce(RSS('A', 'x1'));
-    const before = Date.now();
-    await refreshFeed('s1');
+    await refreshFeed('s1', deps);
     const at = node(await storedNodes(), 's1')!.fetchedAt!;
-    expect(at).toBeGreaterThanOrEqual(before);
+    expect(at).toBe(NOW);
   });
 
   it('automatic refresh skips a feed fetched within 24h', async () => {
     await seedLibrary({
-      nodes: [withFetchedAt('fresh', 'https://fresh/feed', Date.now() - 60_000)],
+      nodes: [withFetchedAt('fresh', 'https://fresh/feed', NOW - 60_000)],
     });
     mockFetch.mockResolvedValue(RSS('X', 'x1'));
-    await refreshAll({ force: false });
+    await refreshAll({ force: false }, deps);
     expect(mockFetch).not.toHaveBeenCalled();
     expect(useStore.getState().toast).toBe('Up to date');
   });
@@ -231,14 +238,14 @@ describe('refresh staleness gating', () => {
     await seedLibrary({
       nodes: [
         withFetchedAt('never', 'https://never/feed', undefined),
-        withFetchedAt('old', 'https://old/feed', Date.now() - (STALE_MS + 60_000)),
-        withFetchedAt('fresh', 'https://fresh/feed', Date.now() - 60_000),
+        withFetchedAt('old', 'https://old/feed', NOW - (STALE_MS + 60_000)),
+        withFetchedAt('fresh', 'https://fresh/feed', NOW - 60_000),
       ],
     });
     mockFetch.mockImplementation(async (url: string) =>
       RSS('X', url.includes('never') ? 'n1' : 'o1'),
     );
-    await refreshAll({ force: false });
+    await refreshAll({ force: false }, deps);
     const urls = mockFetch.mock.calls.map((c) => c[0]);
     expect(urls).toContain('https://never/feed');
     expect(urls).toContain('https://old/feed');
@@ -247,17 +254,17 @@ describe('refresh staleness gating', () => {
 
   it('manual refresh forces a fresh feed to fetch', async () => {
     await seedLibrary({
-      nodes: [withFetchedAt('fresh', 'https://fresh/feed', Date.now() - 60_000)],
+      nodes: [withFetchedAt('fresh', 'https://fresh/feed', NOW - 60_000)],
     });
     mockFetch.mockResolvedValue(RSS('X', 'x1'));
-    await refreshAll({ force: true });
+    await refreshAll({ force: true }, deps);
     expect(mockFetch).toHaveBeenCalledWith('https://fresh/feed');
   });
 
   it('a failed fetch does not advance fetchedAt (stays eligible)', async () => {
     await seedLibrary({ nodes: [withFetchedAt('s1', 'https://a/feed', undefined)] });
     mockFetch.mockRejectedValue(new Error('down'));
-    await refreshAll({ force: false });
+    await refreshAll({ force: false }, deps);
     expect(node(await storedNodes(), 's1')!.fetchedAt).toBeUndefined();
   });
 });
@@ -285,11 +292,14 @@ describe('preview and ingestion filtering', () => {
 
   it('previews a feed with cadence and facets without modifying the library', async () => {
     mockFetch.mockResolvedValueOnce(MIXED_RSS);
-    const res = await previewFromInput({
-      url: 'https://daily.example/feed.xml',
-      name: '',
-      parent: null,
-    });
+    const res = await previewFromInput(
+      {
+        url: 'https://daily.example/feed.xml',
+        name: '',
+        parent: null,
+      },
+      deps,
+    );
     expect(res.kind).toBe('preview');
     if (res.kind !== 'preview') return;
     expect(res.preview.title).toBe('Daily Tech');
@@ -303,15 +313,18 @@ describe('preview and ingestion filtering', () => {
 
   it('subscribes from preview with filters and applies them on subsequent refreshes', async () => {
     mockFetch.mockResolvedValueOnce(MIXED_RSS);
-    const res = await previewFromInput({
-      url: 'https://daily.example/feed.xml',
-      name: '',
-      parent: null,
-    });
+    const res = await previewFromInput(
+      {
+        url: 'https://daily.example/feed.xml',
+        name: '',
+        parent: null,
+      },
+      deps,
+    );
     if (res.kind !== 'preview') throw new Error('expected preview');
 
     const filters = { ...emptyFeedFilters(), muteCategories: ['Sponsored'] };
-    const feedId = await subscribeFromPreview(res.preview, 'Daily Tech', null, filters);
+    const feedId = await subscribeFromPreview(res.preview, 'Daily Tech', null, filters, deps);
     expect(feedId).toBeTruthy();
 
     const lib = await stored();
@@ -326,7 +339,7 @@ describe('preview and ingestion filtering', () => {
       <item><title>New Sponsored Ad</title><link>https://daily.example/ads/2</link><guid>ad2</guid><category>Sponsored</category></item>
       <item><title>New Tech Story</title><link>https://daily.example/tech/2</link><guid>k2</guid><category>Tech</category></item>
     </channel></rss>`);
-    const addedVisible = await refreshFeed(feedId!);
+    const addedVisible = await refreshFeed(feedId!, deps);
     expect(addedVisible).toBe(1);
 
     const after = await stored();

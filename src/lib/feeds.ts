@@ -1,12 +1,20 @@
 // High-level feed operations: subscribing and refreshing. Orchestrates the
 // relay client, the parser, and the merge over the store.
 import { useStore } from '../store/store';
-import { fetchFeedText, discoverFeeds, type DiscoveredFeed } from './relay';
+import { fetchFeedText, discoverFeeds, type DiscoveredFeed, type Relay } from './relay';
 import { parseFeed, type ParsedItem } from './parseFeed';
 import { analyzeFeed, hasActiveFilters, type FeedAnalysis } from './feedFilters';
 import type { FeedFilters } from '../types';
 import * as repo from './db/repository';
 import * as actions from '../store/actions';
+
+/** The outside world, passed in so tests control the network and the clock. */
+export interface FeedDeps {
+  relay: Relay;
+  now: () => number;
+}
+
+const live: FeedDeps = { relay: { fetchFeedText, discoverFeeds }, now: () => Date.now() };
 
 /** A feed is refreshed automatically only once its last fetch is this old. */
 export const STALE_MS = 24 * 60 * 60 * 1000;
@@ -20,17 +28,23 @@ export function hostFrom(url: string): string {
 }
 
 /** Fetch + parse + merge a single feed. Returns the number of new entries. */
-export async function refreshFeed(feedId: string): Promise<number> {
+export async function refreshFeed(feedId: string, deps: FeedDeps = live): Promise<number> {
   const feed = await repo.nodeById(feedId);
   if (!feed || feed.type !== 'feed' || !feed.url) return 0;
 
-  const xml = await fetchFeedText(feed.url);
+  const xml = await deps.relay.fetchFeedText(feed.url);
   const parsed = parseFeed(xml); // throws on malformed — caller keeps entries
   // Merging happens inside the database: only genuinely new items are written, so
   // a refresh costs what it adds rather than rewriting the feed's entries.
-  const added = await repo.mergeFeedItems(feedId, parsed.items, undefined, feed.filters);
+  const added = await repo.mergeFeedItems(
+    feedId,
+    parsed.items,
+    undefined,
+    feed.filters,
+    deps.now(),
+  );
   // Stamp the last-successful-fetch time (reached only when fetch + parse succeed).
-  await repo.markFetched(feedId, Date.now());
+  await repo.markFetched(feedId, deps.now());
   return added;
 }
 
@@ -48,6 +62,7 @@ type ParsedItems = ReturnType<typeof parseFeed>['items'];
  * a failed fetch lets the user retry via refresh without discarding data.
  */
 async function commitSubscription(
+  deps: FeedDeps,
   title: string,
   url: string,
   parent: string | null,
@@ -57,7 +72,7 @@ async function commitSubscription(
 ): Promise<string | null> {
   const s = useStore.getState();
   const activeFilters = hasActiveFilters(filters) ? filters : undefined;
-  const feedId = await actions.addFeedNode(title, url, parent, activeFilters);
+  const feedId = await actions.addFeedNode(title, url, parent, activeFilters, deps.now());
   if (!feedId) return null; // the write failed and has already been reported
   if (items) {
     const { added, filtered } = await repo.mergeFeedItemsDetailed(
@@ -65,8 +80,9 @@ async function commitSubscription(
       items,
       undefined,
       activeFilters,
+      deps.now(),
     );
-    await repo.markFetched(feedId, Date.now());
+    await repo.markFetched(feedId, deps.now());
     const base = `Added ${title} — ${added} ${added === 1 ? 'entry' : 'entries'}`;
     s.say(filtered > 0 ? `${base} (${filtered} filtered)` : base);
   } else if (fetchFailed) {
@@ -81,7 +97,10 @@ async function commitSubscription(
  * Subscribe to a feed. Creates the feed node even when the first fetch fails,
  * so the user can retry via refresh; a failed fetch never discards data.
  */
-export async function subscribeFeed(input: SubscribeInput): Promise<string | null> {
+export async function subscribeFeed(
+  input: SubscribeInput,
+  deps: FeedDeps = live,
+): Promise<string | null> {
   const url = input.url.trim();
   const providedName = input.name.trim();
   if (!url && !providedName) return null;
@@ -92,7 +111,7 @@ export async function subscribeFeed(input: SubscribeInput): Promise<string | nul
 
   if (url) {
     try {
-      const parsed = parseFeed(await fetchFeedText(url));
+      const parsed = parseFeed(await deps.relay.fetchFeedText(url));
       items = parsed.items;
       if (!title) title = parsed.title ?? '';
     } catch {
@@ -101,7 +120,7 @@ export async function subscribeFeed(input: SubscribeInput): Promise<string | nul
   }
   if (!title) title = url ? hostFrom(url) : 'Untitled feed';
 
-  return await commitSubscription(title, url, input.parent, items, fetchFailed);
+  return await commitSubscription(deps, title, url, input.parent, items, fetchFailed);
 }
 
 /** Preview data fetched for a feed before subscribing. */
@@ -124,13 +143,16 @@ export type PreviewResult =
  * Fetch and analyze a feed URL for previewing and configuring ingestion filters.
  * Falls back to discovery when the URL is a website rather than a direct feed.
  */
-export async function previewFromInput(input: SubscribeInput): Promise<PreviewResult> {
+export async function previewFromInput(
+  input: SubscribeInput,
+  deps: FeedDeps = live,
+): Promise<PreviewResult> {
   const url = input.url.trim();
   const name = input.name.trim();
   if (!url) return { kind: 'empty' };
 
   try {
-    const parsed = parseFeed(await fetchFeedText(url));
+    const parsed = parseFeed(await deps.relay.fetchFeedText(url));
     const title = name || parsed.title || hostFrom(url);
     return {
       kind: 'preview',
@@ -146,7 +168,7 @@ export async function previewFromInput(input: SubscribeInput): Promise<PreviewRe
   }
 
   try {
-    const candidates = await discoverFeeds(url);
+    const candidates = await deps.relay.discoverFeeds(url);
     return candidates.length > 0 ? { kind: 'discovered', candidates } : { kind: 'none-found' };
   } catch {
     return { kind: 'error' };
@@ -159,9 +181,10 @@ export type PreviewUrlResult = { ok: true; preview: FeedPreview } | { ok: false;
 export async function previewFeedUrl(
   url: string,
   fallbackTitle?: string,
+  deps: FeedDeps = live,
 ): Promise<PreviewUrlResult> {
   try {
-    const parsed = parseFeed(await fetchFeedText(url));
+    const parsed = parseFeed(await deps.relay.fetchFeedText(url));
     return {
       ok: true,
       preview: {
@@ -183,9 +206,10 @@ export async function subscribeFromPreview(
   name: string,
   parent: string | null,
   filters: FeedFilters,
+  deps: FeedDeps = live,
 ): Promise<string | null> {
   const title = name.trim() || preview.title || hostFrom(preview.url);
-  return await commitSubscription(title, preview.url, parent, preview.items, false, filters);
+  return await commitSubscription(deps, title, preview.url, parent, preview.items, false, filters);
 }
 
 /** Outcome of the smart add flow: subscribed directly, discovered feeds to choose from, or nothing. */
@@ -201,29 +225,32 @@ export type AddResult =
  * ask the relay to discover feeds published by that page and return them for the
  * user to choose from. Creates nothing in the discovery/none-found/error cases.
  */
-export async function addFromInput(input: SubscribeInput): Promise<AddResult> {
+export async function addFromInput(
+  input: SubscribeInput,
+  deps: FeedDeps = live,
+): Promise<AddResult> {
   const url = input.url.trim();
   const name = input.name.trim();
   if (!url && !name) return { kind: 'empty' };
 
   // No URL: a manual title-only feed, as before.
   if (!url) {
-    const feedId = await commitSubscription(name, '', input.parent, null, false);
+    const feedId = await commitSubscription(deps, name, '', input.parent, null, false);
     return feedId ? { kind: 'subscribed', feedId } : { kind: 'error' };
   }
 
   // Try the URL as a feed first — a successful parse means subscribe directly.
   try {
-    const parsed = parseFeed(await fetchFeedText(url));
+    const parsed = parseFeed(await deps.relay.fetchFeedText(url));
     const title = name || parsed.title || hostFrom(url);
-    const feedId = await commitSubscription(title, url, input.parent, parsed.items, false);
+    const feedId = await commitSubscription(deps, title, url, input.parent, parsed.items, false);
     return feedId ? { kind: 'subscribed', feedId } : { kind: 'error' };
   } catch {
     // Not a feed (or the relay refused the page). Fall through to discovery.
   }
 
   try {
-    const candidates = await discoverFeeds(url);
+    const candidates = await deps.relay.discoverFeeds(url);
     return candidates.length > 0 ? { kind: 'discovered', candidates } : { kind: 'none-found' };
   } catch {
     // The site itself was unreachable (offline or genuinely broken).
@@ -236,13 +263,17 @@ export async function addFromInput(input: SubscribeInput): Promise<AddResult> {
  * discovered title is the fallback used when the feed provides none or the
  * fetch fails, before finally falling back to the host.
  */
-async function subscribeDiscovered(cand: DiscoveredFeed, parent: string | null): Promise<void> {
+async function subscribeDiscovered(
+  deps: FeedDeps,
+  cand: DiscoveredFeed,
+  parent: string | null,
+): Promise<void> {
   try {
-    const parsed = parseFeed(await fetchFeedText(cand.url));
+    const parsed = parseFeed(await deps.relay.fetchFeedText(cand.url));
     const title = parsed.title || cand.title || hostFrom(cand.url);
-    await commitSubscription(title, cand.url, parent, parsed.items, false);
+    await commitSubscription(deps, title, cand.url, parent, parsed.items, false);
   } catch {
-    await commitSubscription(cand.title || hostFrom(cand.url), cand.url, parent, null, true);
+    await commitSubscription(deps, cand.title || hostFrom(cand.url), cand.url, parent, null, true);
   }
 }
 
@@ -253,9 +284,10 @@ async function subscribeDiscovered(cand: DiscoveredFeed, parent: string | null):
 export async function addSelectedFeeds(
   candidates: DiscoveredFeed[],
   parent: string | null,
+  deps: FeedDeps = live,
 ): Promise<void> {
   if (candidates.length === 0) return;
-  await Promise.allSettled(candidates.map((c) => subscribeDiscovered(c, parent)));
+  await Promise.allSettled(candidates.map((c) => subscribeDiscovered(deps, c, parent)));
   const s = useStore.getState();
   s.say(`Added ${candidates.length} ${candidates.length === 1 ? 'feed' : 'feeds'}`);
 }
@@ -270,12 +302,15 @@ export interface RefreshOptions {
  * Automatic refresh (force:false) only fetches feeds never fetched or stale
  * beyond STALE_MS; manual refresh (force:true) fetches all.
  */
-export async function refreshAll({ force = false }: RefreshOptions = {}): Promise<void> {
+export async function refreshAll(
+  { force = false }: RefreshOptions = {},
+  deps: FeedDeps = live,
+): Promise<void> {
   const s = useStore.getState();
   const feeds = (await repo.nodesAll()).filter((n) => n.type === 'feed');
   if (feeds.length === 0) return;
 
-  const now = Date.now();
+  const now = deps.now();
   const due = force
     ? feeds
     : feeds.filter((f) => f.fetchedAt == null || now - f.fetchedAt > STALE_MS);
@@ -285,7 +320,7 @@ export async function refreshAll({ force = false }: RefreshOptions = {}): Promis
   }
 
   s.setRefreshing(true);
-  const results = await Promise.allSettled(due.map((f) => refreshFeed(f.id)));
+  const results = await Promise.allSettled(due.map((f) => refreshFeed(f.id, deps)));
   s.setRefreshing(false);
 
   const added = results.reduce((sum, r) => sum + (r.status === 'fulfilled' ? r.value : 0), 0);

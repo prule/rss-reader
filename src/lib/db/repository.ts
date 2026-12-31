@@ -81,8 +81,9 @@ export async function addFolder(
   name = 'New Folder',
   parentId: string | null = null,
   database: LibraryDb = db,
+  now: number = Date.now(),
 ): Promise<string> {
-  const id = makeId('f');
+  const id = makeId('f', now);
   await database.nodes.add({ id, type: 'folder', name, parentId, collapsed: false });
   return id;
 }
@@ -93,8 +94,9 @@ export async function addFeed(
   parentId: string | null,
   database: LibraryDb = db,
   filters?: FeedFilters,
+  now: number = Date.now(),
 ): Promise<string> {
-  const id = makeId('s');
+  const id = makeId('s', now);
   const node: LibraryNode = { id, type: 'feed', name, parentId, collapsed: false, url };
   if (hasActiveFilters(filters)) node.filters = filters;
   await database.nodes.add(node);
@@ -503,6 +505,7 @@ export async function mergeFeedItemsDetailed(
   items: ParsedItem[],
   database: LibraryDb = db,
   filters?: FeedFilters,
+  now: number = Date.now(),
 ): Promise<MergeItemsResult> {
   if (items.length === 0) return { added: 0, filtered: 0 };
   return database.transaction('rw', database.entries, async () => {
@@ -520,7 +523,7 @@ export async function mergeFeedItemsDetailed(
       } else {
         added += 1;
       }
-      additions.push(toEntry(item, feedId, isFiltered));
+      additions.push(toEntry(item, feedId, isFiltered, now));
     }
     if (additions.length > 0) await database.entries.bulkAdd(additions.map(toRow));
     return { added, filtered };
@@ -537,8 +540,9 @@ export async function mergeFeedItems(
   items: ParsedItem[],
   database: LibraryDb = db,
   filters?: FeedFilters,
+  now: number = Date.now(),
 ): Promise<number> {
-  const { added } = await mergeFeedItemsDetailed(feedId, items, database, filters);
+  const { added } = await mergeFeedItemsDetailed(feedId, items, database, filters, now);
   return added;
 }
 

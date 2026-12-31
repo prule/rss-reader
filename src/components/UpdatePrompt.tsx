@@ -1,7 +1,6 @@
-import { useAppUpdate } from '../hooks/useAppUpdate';
+import type { AppUpdate } from '../hooks/useAppUpdate';
 
-export function UpdatePrompt() {
-  const { updateReady, reload, dismiss } = useAppUpdate();
+export function UpdatePrompt({ updateReady, reload, dismiss }: Readonly<AppUpdate>) {
   if (!updateReady) return null;
 
   return (
