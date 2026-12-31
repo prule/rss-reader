@@ -214,8 +214,8 @@
   - [x] **Rules**: the vendored rules are up to date, and `./run verify` runs only the light checks for a docs-only change.
   - [x] **Checks**: everything under Checks above, and `*.tsbuildinfo` is not tracked.
   - [x] **Dependencies**: exact pins, and `renovate.json` in place of the Renovate setup PR.
-  - [ ] **Toolchain**: oxlint, Husky with lint-staged, jscpd and `noUncheckedIndexedAccess`.
-  - [ ] **Code**: everything under Code above.
+  - [x] **Toolchain**: oxlint, Husky with lint-staged, jscpd and `noUncheckedIndexedAccess`.
+  - [ ] **Code**: everything under Code above; `threshold` in `.jscpd.json` drops to 0 once the relay client is written once.
   - [ ] **Deployed app**: `.env.example`, the `VITE_RELAY_URL` check and `public/_headers`; an About item and in-app feedback. Changes behaviour, so it gets an OpenSpec change.
   - [ ] **Docs**: `AGENTS.md` under 50 lines, and `docs/subsystems.md`.
   - `pnpm audit` closes with B-13 and the axe check with B-16.

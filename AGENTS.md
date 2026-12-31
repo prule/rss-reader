@@ -19,16 +19,15 @@ pnpm test:e2e     # Playwright
 pnpm relay:dev    # wrangler dev relay/worker.ts
 pnpm format       # Prettier, write
 pnpm format:check # Prettier, check only
-pnpm lint         # ESLint
-pnpm lint:fix     # ESLint, autofix
+pnpm lint         # oxlint, then jscpd for duplicated code
+pnpm lint:fix     # the same, with oxlint's autofix
 ```
 
 pnpm is pinned in `package.json` (`packageManager`), Node in `.node-version`.
 Always pnpm — never npm or yarn.
 
-Formatting is automatic: a pre-commit hook formats staged files, and CI
-checks them. Never hand-format. `core.hooksPath` is local git config and is
-**not** carried by a clone — `./run setup` sets it.
+Formatting is automatic: a pre-commit hook (Husky and lint-staged) formats
+staged files, and CI checks them. Never hand-format. `./run setup` installs the hooks.
 
 ## Conventions
 
@@ -62,15 +61,12 @@ Deliberate, and recorded in `openspec/config.yaml`:
   feed XML around CORS, stores nothing.
 - E2E uses Serenity/JS for its Screenplay tests.
 
-The pre-push hook and CI both run `./run verify`: formatting, OpenSpec validation, lint, types, build, unit and e2e tests. CI skips Markdown-only changes, except under `openspec/`.
+The pre-push hook and CI both run `./run verify`: formatting, OpenSpec validation, lint, duplication, types, build, unit and e2e tests. CI skips Markdown-only changes, except under `openspec/`.
 
 ## Not yet aligned with the rules
 
 These predate the switch to the engineering rules. They are gaps to close, not choices; do not copy them.
 
-- No duplication check or `pnpm audit`.
-- ESLint, not oxlint.
-- `.githooks`, not Husky and lint-staged.
-- `noUncheckedIndexedAccess` is off.
+- No `pnpm audit`.
 - No `axe` check in the e2e journeys.
 - No About item or in-app feedback.
