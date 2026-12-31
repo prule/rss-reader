@@ -76,7 +76,7 @@ export default defineConfig(({ command, mode }) => {
       environment: 'jsdom',
       setupFiles: ['./vitest.setup.ts'],
       // Node 25+ has its own localStorage global, which hides jsdom's; switch it off.
-      poolOptions: { forks: { execArgv: ['--no-webstorage'] } },
+      execArgv: ['--no-webstorage'],
       include: ['src/**/*.{test,spec}.{ts,tsx}', 'relay/**/*.test.ts', 'deploy.test.ts'],
       coverage: {
         provider: 'v8',
