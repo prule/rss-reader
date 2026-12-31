@@ -1,5 +1,5 @@
 import { Ensure, equals, isPresent, not } from '@serenity-js/assertions';
-import { By, Click, isVisible, Navigate, PageElement } from '@serenity-js/web';
+import { Click, isVisible, Navigate } from '@serenity-js/web';
 import { describe, it } from './screenplay/serenity';
 import {
   LegacyPayload,
@@ -9,6 +9,7 @@ import {
   SeedLibrary,
   StoredEntries,
 } from './screenplay/library';
+import { LibraryView, RescueDialog } from './screenplay/views';
 
 // A library exactly as the retired localStorage build left it.
 const LEGACY = {
@@ -41,25 +42,6 @@ const LEGACY = {
   ],
 };
 
-const offer = PageElement.located(
-  By.css('[role="dialog"][aria-label="Old library found"]'),
-).describedAs('the rescue offer');
-const restoredEntry = PageElement.located(By.css('[data-testid="entry-e1"]')).describedAs(
-  'the restored entry',
-);
-const feedInTree = PageElement.located(
-  By.cssContainingText('.tree-name', 'Packet Loss Weekly'),
-).describedAs('the restored feed');
-const bookmarksShortcut = PageElement.located(
-  By.cssContainingText('.side-row', 'Bookmarks'),
-).describedAs('the Bookmarks shortcut');
-const feedsHeading = PageElement.located(
-  By.cssContainingText('.side-heading', 'Feeds'),
-).describedAs('the Feeds heading');
-const discard = PageElement.located(By.cssContainingText('button', 'Discard')).describedAs(
-  'the Discard button',
-);
-
 describe('A library left by the pre-database build', () => {
   it('is offered as a download and restores through the ordinary import', async ({ actor }) => {
     await actor.attemptsTo(
@@ -70,18 +52,18 @@ describe('A library left by the pre-database build', () => {
 
       // The offer appears, and the old library is NOT loaded — this is a rescue,
       // not a migration.
-      Ensure.that(offer, isVisible()),
+      Ensure.that(RescueDialog.offer(), isVisible()),
       Ensure.that(StoredEntries.count(), equals(0)),
-      Ensure.that(restoredEntry, not(isPresent())),
+      Ensure.that(LibraryView.entry('e1'), not(isPresent())),
 
       // Take the download and hand it back through Import.
       RescueBackup.downloadAndReimport(),
 
       // The library is restored, with its bookmark intact.
       Ensure.that(StoredEntries.count(), equals(1)),
-      Ensure.that(feedInTree, isVisible()),
-      Click.on(bookmarksShortcut),
-      Ensure.that(restoredEntry, isPresent()),
+      Ensure.that(LibraryView.treeNamed('Packet Loss Weekly'), isVisible()),
+      Click.on(LibraryView.bookmarksShortcut()),
+      Ensure.that(LibraryView.entry('e1'), isPresent()),
 
       // And the old key is gone, so nothing is offered a second time.
       Ensure.that(LegacyPayload.isStillStored(), equals(false)),
@@ -97,8 +79,8 @@ describe('A library left by the pre-database build', () => {
       SeedLibrary.asLegacyPayload(LEGACY),
       ReloadLibrary.andWait(),
 
-      Ensure.that(offer, isVisible()),
-      Click.on(discard),
+      Ensure.that(RescueDialog.offer(), isVisible()),
+      Click.on(RescueDialog.discardButton()),
 
       Ensure.that(RescueOffer.isShowing(), equals(false)),
       Ensure.that(LegacyPayload.isStillStored(), equals(false)),
@@ -116,7 +98,7 @@ describe('A library left by the pre-database build', () => {
       ReloadLibrary.andWait(),
       Ensure.that(RescueOffer.isShowing(), equals(false)),
       // The app came up normally rather than being blocked by an offer.
-      Ensure.that(feedsHeading, isVisible()),
+      Ensure.that(LibraryView.feedsHeading(), isVisible()),
     );
   });
 });

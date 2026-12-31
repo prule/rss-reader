@@ -2,20 +2,11 @@
 import { Question, Task, Wait } from '@serenity-js/core';
 import { isPresent } from '@serenity-js/assertions';
 import { By, Click, Enter, PageElement, Text } from '@serenity-js/web';
+import { AddFeedDialog, LibraryView } from './views';
 
-const addFeedButton = PageElement.located(By.cssContainingText('button', 'Add Feed')).describedAs(
-  'the Add Feed button',
-);
-const urlField = PageElement.located(By.css('input[aria-label="Feed or site URL"]')).describedAs(
-  'the URL field',
-);
 const previewButton = PageElement.located(
   By.cssContainingText('button', 'Preview & filter'),
 ).describedAs('the Preview & filter button');
-const subscribeButton = PageElement.located(
-  By.cssContainingText('.dialog button', 'Subscribe'),
-).describedAs('the Subscribe button');
-
 export const FeedPreviewDialog = {
   cadenceBadge: () =>
     PageElement.located(By.css('[data-testid="preview-cadence"]')).describedAs(
@@ -31,33 +22,12 @@ export const FeedPreviewDialog = {
     ),
 };
 
-export const LibraryView = {
-  treeNamed: (name: string) =>
-    PageElement.located(By.cssContainingText('.tree-name', name)).describedAs(`the "${name}" feed`),
-  entryNamed: (title: string) =>
-    PageElement.located(By.cssContainingText('.entry-title', title)).describedAs(
-      `the "${title}" entry`,
-    ),
-  filteredTab: (count: number) =>
-    PageElement.located(By.cssContainingText('button', `Filtered (${count})`)).describedAs(
-      `the Filtered (${count}) tab`,
-    ),
-  allEntriesShortcut: () =>
-    PageElement.located(By.cssContainingText('.side-row', 'All Entries')).describedAs(
-      'the All Entries shortcut',
-    ),
-  unreadCountBadge: () =>
-    PageElement.located(By.css('.side-row .count-accent')).describedAs('the Unread count badge'),
-  articleHeading: () =>
-    PageElement.located(By.css('.article h2')).describedAs('the article heading'),
-};
-
 export const PreviewFeed = {
   atUrl: (url: string): Task =>
     Task.where(
       `#actor previews the feed at ${url}`,
-      Click.on(addFeedButton),
-      Enter.theValue(url).into(urlField),
+      Click.on(AddFeedDialog.openButton()),
+      Enter.theValue(url).into(AddFeedDialog.urlField()),
       Click.on(previewButton),
       Wait.until(FeedPreviewDialog.cadenceBadge(), isPresent()),
     ),
@@ -73,7 +43,10 @@ export const PreviewFeed = {
       Click.on(FeedPreviewDialog.facetChip(dimension, value)),
     ),
   subscribe: (): Task =>
-    Task.where('#actor subscribes from the feed preview', Click.on(subscribeButton)),
+    Task.where(
+      '#actor subscribes from the feed preview',
+      Click.on(AddFeedDialog.subscribeButton()),
+    ),
 };
 
 export const UnreadBadge = {

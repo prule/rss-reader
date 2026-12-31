@@ -1,7 +1,8 @@
 import { Ensure, equals, isPresent } from '@serenity-js/assertions';
-import { By, Click, Navigate, PageElement, Text } from '@serenity-js/web';
+import { Click, Navigate, Text } from '@serenity-js/web';
 import { describe, it } from './screenplay/serenity';
 import { ReloadLibrary, SeedLibrary, type SeedLibraryData } from './screenplay/library';
+import { LibraryView } from './screenplay/views';
 
 const SEED: SeedLibraryData = {
   nodes: [
@@ -24,12 +25,6 @@ const SEED: SeedLibraryData = {
   ],
 };
 
-const entryRow = PageElement.located(By.css('[data-testid="entry-e1"]')).describedAs('the entry');
-const articleHeading = PageElement.located(By.css('.article h2')).describedAs('the article title');
-const markAllRead = PageElement.located(
-  By.cssContainingText('button', 'Mark all read'),
-).describedAs('the Mark all read button');
-
 describe('Reading entries', () => {
   it('opens an entry into the reading pane and can mark all read', async ({ actor }) => {
     await actor.attemptsTo(
@@ -38,10 +33,10 @@ describe('Reading entries', () => {
       Navigate.to('/'),
       SeedLibrary.with(SEED),
       ReloadLibrary.andWait(),
-      Click.on(entryRow),
-      Ensure.that(Text.of(articleHeading), equals('The mapmakers')),
-      Click.on(markAllRead),
-      Ensure.that(entryRow, isPresent()),
+      Click.on(LibraryView.entry('e1')),
+      Ensure.that(Text.of(LibraryView.articleHeading()), equals('The mapmakers')),
+      Click.on(LibraryView.markAllReadButton()),
+      Ensure.that(LibraryView.entry('e1'), isPresent()),
     );
   });
 });

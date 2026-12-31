@@ -1,7 +1,8 @@
 import { Ensure, isPresent, not } from '@serenity-js/assertions';
-import { By, Click, Enter, isVisible, Navigate, PageElement } from '@serenity-js/web';
+import { Click, Enter, isVisible, Navigate } from '@serenity-js/web';
 import { describe, it } from './screenplay/serenity';
 import { ReloadLibrary, SeedLibrary, type SeedLibraryData } from './screenplay/library';
+import { LibraryView } from './screenplay/views';
 
 const SEED: SeedLibraryData = {
   nodes: [
@@ -32,34 +33,20 @@ const SEED: SeedLibraryData = {
   ],
 };
 
-const bookmarkButton = PageElement.located(
-  By.css('[data-testid="entry-e1"] button[aria-label^="Bookmark"]'),
-).describedAs('the bookmark button on the entry');
-const bookmarksShortcut = PageElement.located(
-  By.cssContainingText('.side-row', 'Bookmarks'),
-).describedAs('the Bookmarks library shortcut');
-const searchField = PageElement.located(By.css('input[aria-label="Search bookmarks"]')).describedAs(
-  'the bookmark search field',
-);
-const technologyChip = PageElement.located(By.cssContainingText('.chip', 'Technology')).describedAs(
-  'the Technology tag chip',
-);
-const result = PageElement.located(By.css('[data-testid="entry-e1"]')).describedAs('the bookmark');
-
 describe('Bookmarks', () => {
   it('finds a bookmarked entry by tag and keyword', async ({ actor }) => {
     await actor.attemptsTo(
       Navigate.to('/'),
       SeedLibrary.with(SEED),
       ReloadLibrary.andWait(),
-      Click.on(bookmarkButton),
-      Click.on(bookmarksShortcut),
-      Ensure.that(result, isVisible()),
-      Click.on(technologyChip),
-      Enter.theValue('anycast').into(searchField),
-      Ensure.that(result, isPresent()),
-      Enter.theValue('zzznotfound').into(searchField),
-      Ensure.that(result, not(isVisible())),
+      Click.on(LibraryView.bookmarkButton('e1')),
+      Click.on(LibraryView.bookmarksShortcut()),
+      Ensure.that(LibraryView.entry('e1'), isVisible()),
+      Click.on(LibraryView.tagChip('Technology')),
+      Enter.theValue('anycast').into(LibraryView.bookmarkSearch()),
+      Ensure.that(LibraryView.entry('e1'), isPresent()),
+      Enter.theValue('zzznotfound').into(LibraryView.bookmarkSearch()),
+      Ensure.that(LibraryView.entry('e1'), not(isVisible())),
     );
   });
 });

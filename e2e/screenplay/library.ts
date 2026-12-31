@@ -131,18 +131,23 @@ export const SeedLibrary = {
 
 /**
  * Scroll the entry list to its end, which is what asks the list for another page.
- * Each call waits briefly for the page to land.
+ * Each scroll waits for that page to land; at the end of the list there is none.
  */
 export const ScrollEntryList = {
   toTheEnd: (times = 1): Interaction =>
     Interaction.where(`#actor scrolls the entry list to the end`, async (actor) => {
       const page = await nativePage(actor);
+      const rows = page.locator('[data-testid^="entry-"]');
       for (let i = 0; i < times; i++) {
-        await page.evaluate(() => {
-          const el = document.querySelector('.list-scroll');
-          if (el) el.scrollTop = el.scrollHeight;
-        });
-        await page.waitForTimeout(250);
+        const before = await rows.count();
+        await page.locator('.list-scroll').evaluate((el) => (el.scrollTop = el.scrollHeight));
+        await page.waitForFunction(
+          (shown) =>
+            !document.querySelector('[data-testid="loading-more"]') &&
+            (document.querySelector('[data-testid="list-end"]') !== null ||
+              document.querySelectorAll('[data-testid^="entry-"]').length > shown),
+          before,
+        );
       }
     }),
 };
