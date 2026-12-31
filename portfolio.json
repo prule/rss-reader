@@ -1,0 +1,9 @@
+{
+  "name": "RSS Reader",
+  "description": "A local-first RSS reader, installable as an app. Feeds, folders and bookmarks live on the device — no account, no server holding your reading. Keyboard-driven, works offline, exports to JSON or CSV.",
+  "url": "https://rss-reader-pwa-bm4.pages.dev",
+  "github": "https://github.com/prule/rss-reader",
+  "screenshot": "screenshots/rss-reader-pwa.webp",
+  "screenshotAlt": "RSS Reader screenshot",
+  "order": 8
+}
