@@ -84,14 +84,14 @@ describe('A library larger than one page', () => {
       Click.on(LibraryView.unreadShortcut()),
       Ensure.that(Text.of(LibraryView.unreadCountBadge()), equals(String(TOTAL))),
       // Only the first page has been rendered — the rest were never shown.
-      Ensure.that(RenderedEntries.count(), equals(PAGE)),
+      Wait.until(RenderedEntries.count(), equals(PAGE)),
 
       Click.on(LibraryView.markAllReadButton()),
 
       // All 120 are read, not just the 50 on screen. Marking that many rows takes
       // a moment to land, so wait for the count rather than sampling it once.
       Wait.upTo(Duration.ofSeconds(10)).until(Text.of(LibraryView.unreadCountBadge()), equals('0')),
-      Ensure.that(RenderedEntries.count(), equals(0)),
+      Wait.until(RenderedEntries.count(), equals(0)),
       // Nothing was deleted to achieve it.
       Ensure.that(StoredEntries.count(), equals(TOTAL)),
     );

@@ -15,7 +15,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "verify:light": "pnpm format:check && openspec validate --all --strict",
-    "verify": "pnpm verify:light && pnpm lint && VITE_RELAY_URL=/relay pnpm build && pnpm test && pnpm test:e2e",
+    "verify": "pnpm audit --audit-level high && pnpm verify:light && pnpm lint && VITE_RELAY_URL=/relay pnpm build && pnpm test && pnpm test:e2e",
     "relay:dev": "wrangler dev relay/worker.ts",
     "typecheck": "tsc -b --noEmit",
     "format": "prettier --write .",
@@ -37,13 +37,13 @@
   },
   "devDependencies": {
     "@fission-ai/openspec": "2.4.2",
-    "@playwright/test": "1.63.0",
-    "@serenity-js/assertions": "3.47.2",
-    "@serenity-js/console-reporter": "3.47.2",
-    "@serenity-js/core": "3.47.2",
-    "@serenity-js/playwright": "3.47.2",
-    "@serenity-js/playwright-test": "3.47.2",
-    "@serenity-js/web": "3.47.2",
+    "@playwright/test": "1.66.1",
+    "@serenity-js/assertions": "3.50.1",
+    "@serenity-js/console-reporter": "3.50.1",
+    "@serenity-js/core": "3.50.1",
+    "@serenity-js/playwright": "3.50.1",
+    "@serenity-js/playwright-test": "3.50.1",
+    "@serenity-js/web": "3.50.1",
     "@testing-library/jest-dom": "6.10.0",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.7",
@@ -57,7 +57,7 @@
     "fake-indexeddb": "6.2.5",
     "husky": "9.1.7",
     "jscpd": "5.5.0",
-    "jsdom": "25.0.1",
+    "jsdom": "31.3.0",
     "lint-staged": "17.7.1",
     "oxlint": "1.100.0",
     "prettier": "3.9.8",
@@ -66,6 +66,6 @@
     "vite-plugin-pwa": "0.21.2",
     "vitest": "4.1.12",
     "workbox-window": "7.4.1",
-    "wrangler": "3.114.17"
+    "wrangler": "4.177.0"
   }
 }
