@@ -212,7 +212,7 @@
 - **Not in this item**: anything with its own item above.
 - **PRs**, in order. Each closes its part of the list above, and its lines in `AGENTS.md`:
   - [x] **Rules**: the vendored rules are up to date, and `./run verify` runs only the light checks for a docs-only change.
-  - [ ] **Checks**: everything under Checks above, and `*.tsbuildinfo` is not tracked.
+  - [x] **Checks**: everything under Checks above, and `*.tsbuildinfo` is not tracked.
   - [ ] **Dependencies**: exact pins, and `renovate.json` in place of the Renovate setup PR.
   - [ ] **Toolchain**: oxlint, Husky with lint-staged, jscpd and `noUncheckedIndexedAccess`.
   - [ ] **Code**: everything under Code above.
