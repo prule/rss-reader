@@ -32,6 +32,7 @@ export async function resetLibrary(): Promise<void> {
     dbStatus: 'loading',
     storageNotice: '',
     legacyPayload: null,
+    pane: 'feeds',
     sel: { kind: 'all' },
     selEntry: null,
     query: '',

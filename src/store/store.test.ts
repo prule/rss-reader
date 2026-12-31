@@ -46,6 +46,21 @@ describe('selection', () => {
   });
 });
 
+describe('the pane a small screen shows', () => {
+  beforeEach(() => useStore.getState().showPane('feeds'));
+
+  it('moves to the entries when a selection is made', () => {
+    useStore.getState().selectNode('s1');
+    expect(useStore.getState().pane).toBe('entries');
+  });
+
+  it('shows the tree when a rename starts, since the field is there', () => {
+    useStore.getState().showPane('article');
+    useStore.getState().startRename('f1', 'New Folder');
+    expect(useStore.getState().pane).toBe('feeds');
+  });
+});
+
 describe('rename state', () => {
   beforeEach(reset);
 

@@ -6,6 +6,7 @@ import * as actions from '../store/actions';
 import { httpUrl, sanitizeHtml } from '../lib/sanitize';
 import { timeAgo } from '../lib/timeAgo';
 import { IconBookmark } from './icons';
+import { PaneBack } from './PaneBack';
 
 export function ArticlePane() {
   const s = useStore();
@@ -18,6 +19,7 @@ export function ArticlePane() {
   if (!article) {
     return (
       <section className="article-col" aria-label="Article">
+        <PaneBack to="entries" />
         <div className="article-empty">Select an entry</div>
       </section>
     );
@@ -32,7 +34,9 @@ export function ArticlePane() {
 
   return (
     <section className="article-col" aria-label="Article">
-      <div className="article-scroll">
+      <PaneBack to="entries" />
+      {/* Keyed, so each article opens at its top. */}
+      <div className="article-scroll" key={article.id}>
         <article className="article">
           <div className="article-kicker-row">
             <span className="article-kicker">{feed ? feed.name : 'Removed feed'}</span>

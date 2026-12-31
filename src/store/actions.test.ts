@@ -29,6 +29,7 @@ describe('entry actions', () => {
     await actions.openEntry('e1');
     expect((await storedEntry('e1'))!.read).toBe(true);
     expect(useStore.getState().selEntry).toBe('e1');
+    expect(useStore.getState().pane).toBe('article');
   });
 
   it('toggleMark and toggleRead flip state', async () => {
@@ -71,10 +72,12 @@ describe('tree actions', () => {
     expect(await storedEntry('e2')).toBeUndefined();
   });
 
-  it('deleting the selected node resets selection to all', async () => {
+  it('deleting the selected node resets selection to all, and stays in the tree', async () => {
     useStore.getState().selectNode('s_pl');
+    useStore.getState().showPane('feeds');
     await actions.deleteNode('s_pl');
     expect(useStore.getState().sel).toEqual({ kind: 'all' });
+    expect(useStore.getState().pane).toBe('feeds');
   });
 
   it('moveNode into a folder reparents', async () => {

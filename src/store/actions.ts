@@ -43,7 +43,9 @@ export async function write<T>(op: () => Promise<T>): Promise<WriteResult<T>> {
 
 /** Open an entry: select it, and mark it read. */
 export async function openEntry(id: string): Promise<void> {
-  useStore.getState().setSelEntry(id);
+  const { setSelEntry, showPane } = useStore.getState();
+  setSelEntry(id);
+  showPane('article');
   await write(() => repo.setRead(id, true));
 }
 
@@ -108,9 +110,11 @@ export async function commitRename(): Promise<void> {
 export async function deleteNode(id: string): Promise<void> {
   const res = await write(() => repo.deleteNode(id));
   if (!res.ok) return;
-  const { sel, selectAll } = useStore.getState();
+  const { sel, selectAll, showPane } = useStore.getState();
   if (selectedNodeId(sel) === id) {
     selectAll();
+    // Delete is in the tree, so the reader stays there.
+    showPane('feeds');
   }
 }
 

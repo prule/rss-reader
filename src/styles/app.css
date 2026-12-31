@@ -98,6 +98,11 @@ a:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .divider-v {
   width: 1px;
   height: 20px;
@@ -778,4 +783,187 @@ a:hover {
   line-height: 1.5;
   color: var(--color-text-muted);
   text-wrap: pretty;
+}
+
+/* Back to the previous pane: only for a small screen, below. */
+.pane-back {
+  display: none;
+}
+
+/* Touch screens: no hover, and fingers need more room than a pointer. */
+@media (hover: none) {
+  .side-row,
+  .tree-row {
+    height: 44px;
+  }
+  .tree-chev {
+    width: 32px;
+    align-self: stretch;
+  }
+  /* Removed, not only invisible: a hidden Delete would still take the tap. */
+  .tree-actions {
+    display: none;
+  }
+  .tree-row.selected .tree-actions {
+    display: flex;
+    opacity: 1 !important; /* over the inline hover state */
+  }
+  .icon-btn {
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .chip,
+  .article-action,
+  .status-link {
+    min-height: 32px;
+  }
+  /* iOS zooms the page into any smaller field. */
+  .rename-input,
+  .search-box input,
+  .form-label textarea,
+  .form-label input,
+  .form-label select {
+    font-size: 16px;
+  }
+}
+
+/* Small screens: one pane at a time. The height covers a phone on its side. */
+@media (max-width: 899px), (max-height: 500px) {
+  /* Article content wider than its column scrolls or wraps within it. */
+  .article-body,
+  .article h2,
+  .entry-title,
+  .entry-snippet {
+    overflow-wrap: anywhere;
+  }
+  .article-body pre,
+  .article-body table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .app {
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  .header {
+    flex-wrap: wrap;
+    height: auto;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+  }
+  .header .brand,
+  .header .btn {
+    white-space: nowrap;
+  }
+  .header-actions {
+    flex: 1 1 auto;
+    flex-wrap: wrap; /* a fallback font is wider */
+    gap: var(--space-1);
+  }
+  .header .btn {
+    flex: 1 1 auto;
+    height: 36px !important; /* over the inline desktop height */
+    padding-inline: var(--space-1);
+  }
+  /* JSON and CSV share an icon, so the words stay and the icons go. */
+  .header .btn svg,
+  .header .divider-v,
+  .key-hints {
+    display: none;
+  }
+
+  .panes {
+    position: relative;
+  }
+  /* Hidden panes keep their place, so the entry list keeps its scroll position. */
+  .sidebar,
+  .list-col,
+  .article-col {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    border-right: 0;
+    visibility: hidden;
+  }
+  .panes[data-pane='feeds'] .sidebar,
+  .panes[data-pane='entries'] .list-col,
+  .panes[data-pane='article'] .article-col {
+    visibility: visible;
+  }
+  .pane-back {
+    display: inline-flex;
+    align-self: flex-start;
+    min-height: 40px;
+    text-transform: capitalize;
+  }
+  .article-col .pane-back {
+    margin: var(--space-1) var(--space-3) 0;
+  }
+  .article {
+    padding: var(--space-3) var(--space-4) var(--space-8);
+  }
+  .article h2 {
+    font-size: 25px;
+  }
+  .article-action {
+    white-space: nowrap;
+  }
+
+  .status {
+    position: relative;
+    height: auto;
+    min-height: 36px;
+  }
+  /* Above the bar, which has no room for it. */
+  .toast {
+    position: absolute;
+    bottom: calc(100% + var(--space-2));
+    left: var(--space-3);
+    max-width: calc(100% - 2 * var(--space-3));
+    padding: var(--space-1) var(--space-2);
+    background: var(--color-bg);
+  }
+
+  .backdrop {
+    overflow-y: auto;
+    padding: var(--space-4);
+  }
+  .dialog,
+  .dialog.dialog-wide {
+    width: 100%;
+    max-width: 420px;
+    height: fit-content;
+    padding: var(--space-4);
+  }
+  .info-dialog {
+    width: calc(100% - 2 * var(--space-4));
+    margin-top: var(--space-4);
+  }
+  .preview-head,
+  .dialog-actions {
+    flex-wrap: wrap;
+  }
+  .preview-body {
+    max-height: none;
+  }
+  .preview-keywords,
+  .preview-meta-fields {
+    grid-template-columns: 1fr;
+  }
+  .form-label input,
+  .form-label select,
+  .form-label textarea {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .update-prompt {
+    left: var(--space-4);
+    flex-wrap: wrap;
+    bottom: calc(36px + var(--space-4));
+  }
 }
