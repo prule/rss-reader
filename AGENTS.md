@@ -36,5 +36,4 @@ Deliberate deviations, recorded in `openspec/config.yaml`: the `relay/` Worker i
 
 Gaps to close, not choices; do not copy them.
 
-- No `pnpm audit` (B-13).
 - No `axe` check in the e2e journeys (B-16).

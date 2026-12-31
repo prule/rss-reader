@@ -4,10 +4,6 @@ allowBuilds:
   esbuild: true
   sharp: true
   workerd: true
-minimumReleaseAgeExclude:
-  - '@serenity-js/assertions@3.47.2'
-  - '@serenity-js/console-reporter@3.47.2'
-  - '@serenity-js/core@3.47.2'
 # pnpm add writes an exact version, not a range.
 saveExact: true
 # Advisories the parent releases in use do not fix. Drop each one when its parent asks for
@@ -16,3 +12,5 @@ overrides:
   # skills 1.10.1, a dependency of openspec 2.4.2, asks for tar 7, which has no fix.
   'skills>tar': 8.2.2
   '@fission-ai/openspec>zod': 4.6.6
+  # miniflare, a dependency of wrangler 4.177.0, pins ws 8.23.1.
+  'miniflare>ws': 8.23.4

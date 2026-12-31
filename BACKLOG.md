@@ -14,7 +14,7 @@
 | ---- | ------------------------------------------------------------- | ----------- | --- |
 | B-1  | Deleting a feed never loses entries by accident               | To do       |     |
 | B-2  | Importing a file never wipes the library by accident          | To do       |     |
-| B-13 | Known vulnerabilities and broken journeys cannot reach `main` | To do       |     |
+| B-13 | Known vulnerabilities and broken journeys cannot reach `main` | Done        | #23 |
 | B-14 | A slow or malformed reply never leaves the reader stuck       | To do       |     |
 | B-15 | One failing part does not blank the app                       | To do       |     |
 | B-3  | The README and specs describe the app as it is                | To do       |     |
@@ -219,7 +219,7 @@
   - [x] **Deployed app**: `.env.example`, the `VITE_RELAY_URL` check and `public/_headers`; an About item and in-app feedback. Changes behaviour, so it gets an OpenSpec change.
   - [x] **Releases**: release-please sets the version the About item shows.
   - [x] **Docs**: `AGENTS.md` under 50 lines, and `docs/subsystems.md`.
-  - `pnpm audit` closes with B-13 and the axe check with B-16.
+  - The axe check closes with B-16.
 
 ## Not yet items
 
