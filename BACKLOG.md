@@ -10,32 +10,32 @@
 
 ## Status
 
-| #    | Outcome                                                       | Status | PR  |
-| ---- | ------------------------------------------------------------- | ------ | --- |
-| B-1  | Deleting a feed never loses entries by accident               | To do  |     |
-| B-2  | Importing a file never wipes the library by accident          | To do  |     |
-| B-13 | Known vulnerabilities and broken journeys cannot reach `main` | To do  |     |
-| B-14 | A slow or malformed reply never leaves the reader stuck       | To do  |     |
-| B-15 | One failing part does not blank the app                       | To do  |     |
-| B-3  | The README and specs describe the app as it is                | To do  |     |
-| B-4  | Every feed that discovery offers can be read                  | To do  |     |
-| B-5  | The reader is usable on a phone                               | To do  |     |
-| B-16 | The reader works by keyboard and with assistive technology    | To do  |     |
-| B-6  | Feeds move to and from other readers with OPML                | To do  |     |
-| B-7  | Search finds any stored entry                                 | To do  |     |
-| B-8  | Unread can be viewed for one folder or feed                   | To do  |     |
-| B-9  | A broken feed is visible, with the reason                     | To do  |     |
-| B-17 | The reader knows when they are offline                        | To do  |     |
-| B-10 | The library does not grow forever                             | To do  |     |
-| B-20 | A reader can filter noisy feeds on the way in                 | Done   | #8  |
-| B-21 | A reader can mute or highlight entries in one click           | To do  |     |
-| B-22 | Duplicate stories across feeds appear once                    | To do  |     |
-| B-23 | A reader can browse a topic across all feeds                  | To do  |     |
-| B-24 | Noisy feeds can be skimmed without unread-count guilt         | To do  |     |
-| B-11 | Deploying is one documented command                           | To do  |     |
-| B-18 | A maintainer can see why the relay failed                     | To do  |     |
-| B-19 | Deliberate deviations from the rules are recorded             | To do  |     |
-| B-12 | The repo meets the engineering rules                          | To do  |     |
+| #    | Outcome                                                       | Status      | PR  |
+| ---- | ------------------------------------------------------------- | ----------- | --- |
+| B-1  | Deleting a feed never loses entries by accident               | To do       |     |
+| B-2  | Importing a file never wipes the library by accident          | To do       |     |
+| B-13 | Known vulnerabilities and broken journeys cannot reach `main` | To do       |     |
+| B-14 | A slow or malformed reply never leaves the reader stuck       | To do       |     |
+| B-15 | One failing part does not blank the app                       | To do       |     |
+| B-3  | The README and specs describe the app as it is                | To do       |     |
+| B-4  | Every feed that discovery offers can be read                  | To do       |     |
+| B-5  | The reader is usable on a phone                               | To do       |     |
+| B-16 | The reader works by keyboard and with assistive technology    | To do       |     |
+| B-6  | Feeds move to and from other readers with OPML                | To do       |     |
+| B-7  | Search finds any stored entry                                 | To do       |     |
+| B-8  | Unread can be viewed for one folder or feed                   | To do       |     |
+| B-9  | A broken feed is visible, with the reason                     | To do       |     |
+| B-17 | The reader knows when they are offline                        | To do       |     |
+| B-10 | The library does not grow forever                             | To do       |     |
+| B-20 | A reader can filter noisy feeds on the way in                 | Done        | #8  |
+| B-21 | A reader can mute or highlight entries in one click           | To do       |     |
+| B-22 | Duplicate stories across feeds appear once                    | To do       |     |
+| B-23 | A reader can browse a topic across all feeds                  | To do       |     |
+| B-24 | Noisy feeds can be skimmed without unread-count guilt         | To do       |     |
+| B-11 | Deploying is one documented command                           | To do       |     |
+| B-18 | A maintainer can see why the relay failed                     | To do       |     |
+| B-19 | Deliberate deviations from the rules are recorded             | To do       |     |
+| B-12 | The repo meets the engineering rules                          | In progress |     |
 
 ## How to write an item
 
@@ -209,7 +209,16 @@
   - **Files**: `*.tsbuildinfo` is not tracked; `.env.production` is replaced by a `.env.example`, and a production build fails without `VITE_RELAY_URL`; `public/_headers` sets caching.
   - **Docs**: `AGENTS.md` is under 50 lines; `docs/subsystems.md` exists and is linked; the vendored rules are up to date.
   - **Code**: the relay client's request handling is written once; the clock is passed in; times use `Intl`; an imported CSV snippet is escaped; tests do not patch the app's own modules, sleep, or hold locators.
-- **Not in this item**: anything with its own item above. This is likely to need splitting into several PRs.
+- **Not in this item**: anything with its own item above.
+- **PRs**, in order. Each closes its part of the list above, and its lines in `AGENTS.md`:
+  - [x] **Rules**: the vendored rules are up to date, and `./run verify` runs only the light checks for a docs-only change.
+  - [ ] **Checks**: everything under Checks above, and `*.tsbuildinfo` is not tracked.
+  - [ ] **Dependencies**: exact pins, and `renovate.json` in place of the Renovate setup PR.
+  - [ ] **Toolchain**: oxlint, Husky with lint-staged, jscpd and `noUncheckedIndexedAccess`.
+  - [ ] **Code**: everything under Code above.
+  - [ ] **Deployed app**: `.env.example`, the `VITE_RELAY_URL` check and `public/_headers`; an About item and in-app feedback. Changes behaviour, so it gets an OpenSpec change.
+  - [ ] **Docs**: `AGENTS.md` under 50 lines, and `docs/subsystems.md`.
+  - `pnpm audit` closes with B-13 and the axe check with B-16.
 
 ## Not yet items
 
