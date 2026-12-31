@@ -62,14 +62,15 @@ so the suite is deterministic and offline. First run needs `pnpm exec playwright
 ## Build & deploy
 
 ```bash
+cp .env.example .env.production.local   # once: then set VITE_RELAY_URL in it
 pnpm build             # type-checks, builds to dist/, generates the PWA service worker
 pnpm preview           # serve the production build locally
 ```
 
 - **App**: <https://rss.vamonossoftware.com>, a custom domain on the **Cloudflare
-  Pages** project `rss-reader-pwa` (serve the built `dist/`). Set
-  `VITE_RELAY_URL` to the deployed relay origin at build time (defaults to
-  `/relay`).
+  Pages** project `rss-reader-pwa` (serve the built `dist/`). The build fails
+  unless `VITE_RELAY_URL` is set to the deployed relay's origin, in the file above
+  or the environment. `public/_headers` sets how browsers cache the files.
 - **Relay**: `cd relay && wrangler deploy` — a standalone Cloudflare Worker,
   deployed separately from Pages (not a Pages Function). It only answers
   browser origins listed in `ALLOWED_ORIGINS` in `relay/wrangler.toml`.
