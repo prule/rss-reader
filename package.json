@@ -1,7 +1,7 @@
 {
   "name": "rss-reader-pwa",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "RSS Reader — a local-first RSS reader PWA. Feeds, folders and bookmarks stored on this device.",
   "packageManager": "pnpm@11.18.0",
