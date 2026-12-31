@@ -461,6 +461,21 @@ a:hover {
   padding: 0 6px;
 }
 
+.status-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.status-link:hover {
+  color: var(--color-accent-800);
+}
+
 /* Dialog */
 .backdrop {
   position: absolute;
@@ -510,6 +525,34 @@ a:hover {
   text-transform: uppercase;
   color: color-mix(in srgb, var(--color-text) 60%, transparent);
 }
+.info-dialog {
+  margin: 76px auto auto;
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.info-dialog:not([open]) {
+  display: none;
+}
+.info-dialog::backdrop {
+  background: color-mix(in srgb, var(--color-text) 32%, transparent);
+}
+.about-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-4);
+  margin: 0 0 var(--space-3);
+}
+.about-list dd {
+  margin: 0;
+}
+.form-problem {
+  margin: var(--space-3) 0 0;
+  color: var(--color-accent-800);
+}
+.form-label textarea,
 .form-label input,
 .form-label select {
   font-size: 13.5px;

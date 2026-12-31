@@ -216,7 +216,8 @@
   - [x] **Dependencies**: exact pins, and `renovate.json` in place of the Renovate setup PR.
   - [x] **Toolchain**: oxlint, Husky with lint-staged, jscpd and `noUncheckedIndexedAccess`.
   - [x] **Code**: everything under Code above, and no duplication allowed (`threshold` 0 in `.jscpd.json`).
-  - [ ] **Deployed app**: `.env.example`, the `VITE_RELAY_URL` check and `public/_headers`; an About item and in-app feedback. Changes behaviour, so it gets an OpenSpec change.
+  - [x] **Deployed app**: `.env.example`, the `VITE_RELAY_URL` check and `public/_headers`; an About item and in-app feedback. Changes behaviour, so it gets an OpenSpec change.
+  - [ ] **Releases**: release-please sets the version the About item shows.
   - [ ] **Docs**: `AGENTS.md` under 50 lines, and `docs/subsystems.md`.
   - `pnpm audit` closes with B-13 and the axe check with B-16.
 

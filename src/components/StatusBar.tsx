@@ -1,5 +1,6 @@
 import { useStore } from '../store/store';
 import { feedCount } from '../store/selectors';
+import { AppInfo } from './AppInfo';
 import { useCounts, useNodes } from '../hooks/useLibrary';
 
 export function StatusBar() {
@@ -17,6 +18,7 @@ export function StatusBar() {
       {s.toast && <span className="toast">{s.toast}</span>}
       <div style={{ flex: 1 }} />
       <span>J / K move · B bookmark · U unread · N new feed · / search</span>
+      <AppInfo />
     </footer>
   );
 }

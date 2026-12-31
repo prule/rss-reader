@@ -28,6 +28,9 @@ export function useKeyboard(nodes: LibraryNode[]): void {
     };
 
     const onKey = (e: KeyboardEvent) => {
+      // A native modal handles its own keys; nothing behind it should react.
+      if (document.querySelector('dialog[open]')) return;
+
       const t = e.target as HTMLElement | null;
       const typing =
         t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA');
