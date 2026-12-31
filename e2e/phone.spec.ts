@@ -12,7 +12,7 @@ import {
   TapTheRightSideOf,
   VisiblePanes,
 } from './screenplay/phone';
-import { describe, it, test } from './screenplay/serenity';
+import { describe, expect, it, test } from './screenplay/serenity';
 import { AddFeedDialog, LibraryView } from './screenplay/views';
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
@@ -86,8 +86,8 @@ describe('Reading on a phone', () => {
 
       Click.on(PhoneView.backToEntries()),
       Click.on(PhoneView.backToFeeds()),
-      Ensure.that(VisiblePanes, equals(['Library'])),
     );
+    expect(await actor.answer(VisiblePanes)).toEqual(['Library']);
   });
 
   it('renames and deletes by touch, and never by a stray tap', async ({ actor }) => {
@@ -110,9 +110,8 @@ describe('Reading on a phone', () => {
 
       Click.on(PhoneView.deleteButton('Packets')),
       Wait.until(LibraryView.treeNamed('Packets'), not(isPresent())),
-      // Deleting from the tree leaves the reader in the tree.
-      Ensure.that(VisiblePanes, equals(['Library'])),
     );
+    expect(await actor.answer(VisiblePanes)).toEqual(['Library']);
   });
 
   it('fits its dialogs, and shows the tree for a new folder', async ({ actor }) => {
@@ -133,7 +132,7 @@ describe('Reading on a phone', () => {
       Ensure.that(VisiblePanes, equals(['Entries'])),
       Click.on(LibraryView.newFolderButton()),
       Wait.until(LibraryView.renameField(), isVisible()),
-      Ensure.that(VisiblePanes, equals(['Library'])),
     );
+    expect(await actor.answer(VisiblePanes)).toEqual(['Library']);
   });
 });
