@@ -1,4 +1,5 @@
 import { Ensure, equals, isPresent, not } from '@serenity-js/assertions';
+import { Wait } from '@serenity-js/core';
 import { Click, isVisible, Navigate } from '@serenity-js/web';
 import { describe, it } from './screenplay/serenity';
 import {
@@ -60,7 +61,7 @@ describe('A library left by the pre-database build', () => {
       RescueBackup.downloadAndReimport(),
 
       // The library is restored, with its bookmark intact.
-      Ensure.that(StoredEntries.count(), equals(1)),
+      Wait.until(StoredEntries.count(), equals(1)),
       Ensure.that(LibraryView.treeNamed('Packet Loss Weekly'), isVisible()),
       Click.on(LibraryView.bookmarksShortcut()),
       Ensure.that(LibraryView.entry('e1'), isPresent()),
