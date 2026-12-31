@@ -107,8 +107,6 @@ The system SHALL support keyboard shortcuts when focus is not in a text field: J
 
 The entry list SHALL load entries for the current selection incrementally rather than materialising every matching entry before rendering. Entries SHALL be listed newest first by publish time, with entries lacking a publish time ordered last, and this order SHALL be stable across incremental loads — an entry MUST NOT appear twice or be skipped as more are loaded.
 
-Scrolling to the end of the loaded entries SHALL load more until there are none left, and the list SHALL indicate when it is loading more and when the end has been reached. Keyboard navigation (J/K) past the end of the loaded entries SHALL continue into the next ones rather than stopping at the loaded boundary.
-
 #### Scenario: Large selection renders without loading everything
 
 - **WHEN** the user selects a node whose entries number far more than fit on screen
@@ -118,6 +116,10 @@ Scrolling to the end of the loaded entries SHALL load more until there are none 
 
 - **WHEN** more entries load into the list
 - **THEN** already-listed entries keep their positions, and no entry is duplicated or skipped
+
+### Requirement: Loading more entries
+
+Scrolling to the end of the loaded entries SHALL load more until there are none left, and the list SHALL indicate when it is loading more and when the end has been reached. Keyboard navigation (J/K) past the end of the loaded entries SHALL continue into the next ones rather than stopping at the loaded boundary.
 
 #### Scenario: End of list is reported
 
