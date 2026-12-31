@@ -112,7 +112,7 @@ describe('the rescued file is an ordinary export', () => {
     const { files } = captureDownload();
     downloadLegacyPayload(legacyPayload());
 
-    const restored = fromJSON(files[0].text);
+    const restored = fromJSON(files[0]!.text);
 
     expect(restored.nodes).toEqual(LIBRARY.nodes);
     expect(restored.entries).toEqual(LIBRARY.entries);
@@ -126,7 +126,7 @@ describe('the rescued file is an ordinary export', () => {
     const now = new Date('2026-09-20T10:00:00Z');
     downloadLegacyPayload(legacyPayload(), now);
 
-    expect(files[0].text).toBe(buildJSON(LIBRARY, now));
+    expect(files[0]!.text).toBe(buildJSON(LIBRARY, now));
   });
 });
 

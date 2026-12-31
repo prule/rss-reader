@@ -97,8 +97,7 @@ export function urlSectionOf(link: string | null): string | null {
     const segments = u.pathname.split('/').filter(Boolean);
     if (segments.length < 2) return null;
     // Inspect directory segments (all except the leaf).
-    for (let i = 0; i < segments.length - 1; i++) {
-      const seg = segments[i];
+    for (const seg of segments.slice(0, -1)) {
       if (/^\d+$/.test(seg)) continue;
       return `/${seg.toLowerCase()}`;
     }
@@ -114,15 +113,15 @@ function estimateCadence(items: FilterableItem[]): FeedCadence {
     .filter((t): t is number => typeof t === 'number' && Number.isFinite(t))
     .sort((a, b) => b - a);
 
-  if (dates.length === 0) {
+  const newest = dates[0];
+  const oldest = dates.at(-1);
+  if (newest === undefined || oldest === undefined) {
     return { itemsPerWeek: null, label: 'Unknown cadence' };
   }
   if (dates.length === 1) {
     return { itemsPerWeek: null, label: '1 dated item' };
   }
 
-  const newest = dates[0];
-  const oldest = dates.at(-1) ?? newest;
   const spanDays = Math.max((newest - oldest) / DAY_MS, 1);
   const perDay = dates.length / spanDays;
   const perWeek = perDay * 7;

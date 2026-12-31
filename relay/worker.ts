@@ -53,24 +53,15 @@ function parseIntAuto(s: string): number | null {
 /** Resolve an IPv4 host in any inet_aton form (dotted, decimal, hex, octal) to octets. */
 function toIPv4Octets(host: string): [number, number, number, number] | null {
   const parts = host.split('.');
-  if (parts.length === 0 || parts.length > 4) return null;
+  if (parts.length > 4) return null;
   const nums = parts.map(parseIntAuto);
   if (nums.some((n) => n === null)) return null;
-  const n = nums as number[];
-  let value: number;
-  if (n.length === 1) {
-    value = n[0];
-  } else {
-    // First (length-1) parts are single octets; the last fills the remainder.
-    for (let i = 0; i < n.length - 1; i++) if (n[i] > 255) return null;
-    const last = n[n.length - 1];
-    const remainingOctets = 4 - (n.length - 1);
-    if (last >= 2 ** (8 * remainingOctets)) return null;
-    value = last;
-    for (let i = 0; i < n.length - 1; i++) {
-      value += n[i] * 2 ** (8 * (3 - i));
-    }
-  }
+  // All but the last part are single octets; the last fills the remainder.
+  const octets = nums as number[];
+  const last = octets.pop();
+  if (last === undefined || octets.some((n) => n > 255)) return null;
+  if (last >= 2 ** (8 * (4 - octets.length))) return null;
+  const value = octets.reduce((sum, n, i) => sum + n * 2 ** (8 * (3 - i)), last);
   if (value < 0 || value > 0xffffffff) return null;
   return [(value >>> 24) & 255, (value >>> 16) & 255, (value >>> 8) & 255, value & 255];
 }
@@ -175,7 +166,8 @@ function tagAttrs(tag: string): Record<string, string> {
   const re = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(tag))) {
-    out[m[1].toLowerCase()] = m[2] ?? m[3] ?? m[4] ?? '';
+    const [, name = '', double, single, bare] = m;
+    out[name.toLowerCase()] = double ?? single ?? bare ?? '';
   }
   return out;
 }
