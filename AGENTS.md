@@ -1,37 +1,14 @@
 # RSS Reader
 
-A local-first RSS reader delivered as an installable PWA. Feeds, folders, entries
-and bookmarks live on the device in IndexedDB (via Dexie) — no account, no user
-data on a server. See `docs/adr/0001-store-the-library-in-indexeddb-via-dexie.md`
-for why, and for the accepted cost of not migrating pre-Dexie libraries.
+A local-first RSS reader, delivered as an installable PWA. The library lives on the device in IndexedDB: no account, and no user data on a server. [ADR 0001](docs/adr/0001-store-the-library-in-indexeddb-via-dexie.md) says why.
 
 ## Commands
 
-Use `./run <task>`: `setup` (once per clone), `dev`, `build`, `test` and `verify`. Before reporting work as done, run `./run verify`, then `sonar-check`. The scripts behind them, for a single step:
-
-```bash
-pnpm dev          # Vite dev server
-pnpm build        # tsc -b && vite build
-pnpm typecheck    # tsc -b --noEmit
-pnpm test         # Vitest, single run, writes coverage/lcov.info
-pnpm test:watch   # Vitest, watch mode
-pnpm test:e2e     # Playwright
-pnpm relay:dev    # wrangler dev relay/worker.ts
-pnpm format       # Prettier, write
-pnpm format:check # Prettier, check only
-pnpm lint         # oxlint, then jscpd for duplicated code
-pnpm lint:fix     # the same, with oxlint's autofix
-```
-
-pnpm is pinned in `package.json` (`packageManager`), Node in `.node-version`.
-Always pnpm — never npm or yarn.
-
-Formatting is automatic: a pre-commit hook (Husky and lint-staged) formats
-staged files, and CI checks them. Never hand-format. `./run setup` installs the hooks.
+`./run <task>`: `setup` (once per clone), `dev`, `build`, `test` and `verify`. Feeds in `dev` also need `pnpm relay:dev`. To run one test file: `pnpm exec vitest run <path>` or `pnpm exec playwright test <name>`.
 
 ## Conventions
 
-Follow the engineering rules, loaded here from `docs/rules/`, and the steps in `docs/process.md` for every change. Say so before deviating.
+Follow the engineering rules, loaded here from `docs/rules/`, and the steps in `docs/process.md` for every change. Say so before deviating. Before writing shared code, read [`docs/subsystems.md`](docs/subsystems.md).
 
 If your tool does not expand the `@` lines below, open and read each of those files before you start.
 
@@ -46,27 +23,18 @@ If your tool does not expand the `@` lines below, open and read each of those fi
 @docs/rules/rules/app.md
 @docs/process.md
 
-`docs/rules/` is vendored from github.com/prule/engineering-rules. **Never edit it here.** Change it upstream, then pull with `git subtree pull --prefix docs/rules https://github.com/prule/engineering-rules.git main --squash`. A PR that pulls it gets a merge commit, not a squash, so the `git-subtree-split` line survives for the next pull.
+Deliberate deviations, recorded in `openspec/config.yaml`: the `relay/` Worker is a scoped exception to "no backend", and e2e tests use Serenity/JS.
 
-## Specs
+## Gotchas
 
-`openspec/` holds the specs and change proposals. Behaviour is specified before
-it is implemented — see `docs.md` in the rules.
-
-## Deviations from the rules
-
-Deliberate, and recorded in `openspec/config.yaml`:
-
-- The `relay/` Worker is a scoped exception to "no backend": stateless, fetches
-  feed XML around CORS, stores nothing.
-- E2E uses Serenity/JS for its Screenplay tests.
-
-The pre-push hook and CI both run `./run verify`: formatting, OpenSpec validation, lint, duplication, types, build, unit and e2e tests. CI skips Markdown-only changes, except under `openspec/`.
+- `docs/rules/` is vendored: **never edit it here**. Change it in `prule/engineering-rules`, then run `git subtree pull --prefix docs/rules https://github.com/prule/engineering-rules.git main --squash`. Merge that PR with a merge commit, or the next pull fails.
+- E2e tests use port 4173 and reuse a server already on it, even another project's. `CI=1` makes them start their own or fail.
+- In e2e tests, an actor from `e2e/screenplay/serenity.ts` has its own page, so a stub on the test's `page` never applies. Stub through an interaction, as `e2e/screenplay/appInfo.ts` does.
 
 ## Not yet aligned with the rules
 
-These predate the switch to the engineering rules. They are gaps to close, not choices; do not copy them.
+Gaps to close, not choices; do not copy them.
 
-- No `pnpm audit`.
-- No `axe` check in the e2e journeys.
-- No release-please, which the rules pair with the About item. The version is set by hand in `package.json`.
+- No `pnpm audit` (B-13).
+- No `axe` check in the e2e journeys (B-16).
+- No release-please (B-12). The version is set by hand in `package.json`.
