@@ -111,6 +111,12 @@ Opening the local database SHALL be asynchronous. Until it is open, the system S
 - **THEN** the interface indicates that the library is loading
 - **AND** it does not show "no feeds yet" empty states for a library it has not read
 
+#### Scenario: Another window holds up a database upgrade
+
+- **WHEN** the library is still loading after 5 seconds, as when an older window keeps the database open
+- **THEN** the loading state suggests closing any other windows or tabs of the app
+- **AND** the library appears without a reload once it can be opened
+
 #### Scenario: Database cannot be opened
 
 - **WHEN** the local database cannot be opened (blocked, unsupported, or corrupt)

@@ -3,6 +3,7 @@ import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { EntryList } from './components/EntryList';
 import { ArticlePane } from './components/ArticlePane';
+import { LibraryLoading } from './components/LibraryLoading';
 import { StatusBar } from './components/StatusBar';
 import { AddFeedDialog } from './components/AddFeedDialog';
 import { UpdatePrompt } from './components/UpdatePrompt';
@@ -80,9 +81,7 @@ export function App({ open = openLibrary }: Readonly<{ open?: typeof openLibrary
               <ArticlePane />
             </>
           ) : (
-            <div className="db-state" data-testid="library-loading" role="status">
-              <p className="db-state-detail">Loading your library…</p>
-            </div>
+            <LibraryLoading />
           )}
         </main>
         <StatusBar />
