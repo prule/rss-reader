@@ -20,7 +20,7 @@
 | B-3  | The README and specs describe the app as it is                | To do  |             |
 | B-4  | Every feed that discovery offers can be read                  | To do  |             |
 | B-25 | Every screen is readable and well structured                  | Done   | #24         |
-| B-5  | The reader is usable on a phone                               | To do  |             |
+| B-5  | The reader is usable on a phone                               | Done   | #26         |
 | B-16 | The reader works by keyboard and with assistive technology    | To do  |             |
 | B-6  | Feeds move to and from other readers with OPML                | To do  |             |
 | B-7  | Search finds any stored entry                                 | To do  |             |

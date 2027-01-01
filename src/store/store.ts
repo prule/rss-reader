@@ -13,6 +13,9 @@ export type AddPhase = 'input' | 'choosing' | 'none' | 'preview';
 /** How far along opening the local database is. */
 export type DbStatus = 'loading' | 'ready' | 'unavailable';
 
+/** The pane a small screen shows. A larger one shows all three and ignores this. */
+export type Pane = 'feeds' | 'entries' | 'article';
+
 export interface AppState {
   // Storage lifecycle
   dbStatus: DbStatus;
@@ -20,6 +23,7 @@ export interface AppState {
   storageNotice: string;
 
   // UI
+  pane: Pane;
   sel: Selection;
   selEntry: string | null;
   hoverId: string | null;
@@ -51,6 +55,8 @@ export interface AppState {
   noteStorage: (message: string) => void;
   offerLegacyPayload: (raw: string) => void;
   clearLegacyPayload: () => void;
+
+  showPane: (pane: Pane) => void;
 
   // Selection
   selectAll: () => void;
@@ -113,9 +119,16 @@ const idleAddState = () => ({
   previewFilters: emptyFeedFilters(),
 });
 
+const selecting = (s: AppState, sel: Selection) => ({
+  sel,
+  pane: 'entries' as Pane,
+  listEpoch: s.listEpoch + 1,
+});
+
 export const useStore = create<AppState>((set) => ({
   dbStatus: 'loading',
   storageNotice: '',
+  pane: 'feeds',
   sel: { kind: 'all' },
   selEntry: null,
   hoverId: null,
@@ -144,19 +157,21 @@ export const useStore = create<AppState>((set) => ({
   offerLegacyPayload: (raw) => set({ legacyPayload: raw }),
   clearLegacyPayload: () => set({ legacyPayload: null }),
 
-  // Changing selection restarts paging: a cursor from one selection is
-  // meaningless in another.
-  selectAll: () => set((s) => ({ sel: { kind: 'all' }, listEpoch: s.listEpoch + 1 })),
-  selectUnread: () => set((s) => ({ sel: { kind: 'unread' }, listEpoch: s.listEpoch + 1 })),
-  selectBookmarks: () => set((s) => ({ sel: { kind: 'bookmarks' }, listEpoch: s.listEpoch + 1 })),
-  selectNode: (id) => set((s) => ({ sel: { kind: 'node', id }, listEpoch: s.listEpoch + 1 })),
-  selectFiltered: (feedId) =>
-    set((s) => ({ sel: { kind: 'filtered', feedId }, listEpoch: s.listEpoch + 1 })),
+  showPane: (pane) => set({ pane }),
+
+  // Changing selection shows its entries and restarts paging: a cursor from one
+  // selection is meaningless in another.
+  selectAll: () => set((s) => selecting(s, { kind: 'all' })),
+  selectUnread: () => set((s) => selecting(s, { kind: 'unread' })),
+  selectBookmarks: () => set((s) => selecting(s, { kind: 'bookmarks' })),
+  selectNode: (id) => set((s) => selecting(s, { kind: 'node', id })),
+  selectFiltered: (feedId) => set((s) => selecting(s, { kind: 'filtered', feedId })),
   setSelEntry: (id) => set({ selEntry: id }),
 
   setHover: (id) => set((s) => (s.hoverId === id ? s : { hoverId: id })),
 
-  startRename: (id, current) => set({ renamingId: id, renameValue: current }),
+  // The field is in the tree, so a new folder made from another pane goes there.
+  startRename: (id, current) => set({ renamingId: id, renameValue: current, pane: 'feeds' }),
   setRenameValue: (v) => set({ renameValue: v }),
   endRename: () => set({ renamingId: null }),
   cancelRename: () => set({ renamingId: null }),
@@ -211,10 +226,9 @@ export const useStore = create<AppState>((set) => ({
   },
   resetList: () =>
     set((s) => ({
-      sel: { kind: 'all' },
+      ...selecting(s, { kind: 'all' }),
       selEntry: null,
       activeTags: [],
       query: '',
-      listEpoch: s.listEpoch + 1,
     })),
 }));

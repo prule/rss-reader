@@ -42,7 +42,11 @@ const ALLOWED_TAGS = [
 const ALLOWED_ATTR = ['href', 'title', 'src', 'alt', 'colspan', 'rowspan'];
 
 // Article links open in a new tab, so following one never navigates the reader away.
+// Code and tables scroll sideways on a small screen, so a keyboard must reach them.
 DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+  if (node.tagName === 'PRE' || node.tagName === 'TABLE') {
+    node.setAttribute('tabindex', '0');
+  }
   if (node.tagName === 'A') {
     node.setAttribute('target', '_blank');
     node.setAttribute('rel', 'noopener noreferrer');

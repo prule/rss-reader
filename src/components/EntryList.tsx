@@ -12,6 +12,7 @@ import * as actions from '../store/actions';
 import { timeAgo } from '../lib/timeAgo';
 import type { Entry, LibraryNode, Selection } from '../types';
 import { IconBookmark, IconSearch } from './icons';
+import { PaneBack } from './PaneBack';
 
 const SEL_BG = 'color-mix(in srgb, var(--color-accent) 22%, transparent)';
 const ACCENT = 'var(--color-accent)';
@@ -93,6 +94,7 @@ export function EntryList() {
   return (
     <section className="list-col" aria-label="Entries">
       <div className="list-head">
+        <PaneBack to="feeds" />
         <div className="list-head-row">
           <h2 className="list-title">{title}</h2>
           <button

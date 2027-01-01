@@ -114,7 +114,7 @@ function TreeRow({ node: n, depth, nodes, dragData }: TreeRowProps) {
 
   return (
     <div
-      className="tree-row"
+      className={`tree-row${selected ? ' selected' : ''}`}
       draggable
       data-testid={`node-${n.id}`}
       onClick={() => s.selectNode(n.id)}

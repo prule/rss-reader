@@ -77,7 +77,7 @@ export function Header() {
         <span className="crumb">{crumb}</span>
       </div>
       <div style={{ flex: 1 }} />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div className="header-actions">
         <button
           className="btn btn-secondary"
           onClick={() => void refreshAll({ force: true })}

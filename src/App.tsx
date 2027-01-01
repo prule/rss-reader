@@ -19,6 +19,7 @@ import { useRefresh } from './hooks/useRefresh';
 export function App({ open = openLibrary }: Readonly<{ open?: typeof openLibrary }>) {
   const dbStatus = useStore((s) => s.dbStatus);
   const storageNotice = useStore((s) => s.storageNotice);
+  const pane = useStore((s) => s.pane);
   const setDbStatus = useStore((s) => s.setDbStatus);
   const noteStorage = useStore((s) => s.noteStorage);
   const offerLegacyPayload = useStore((s) => s.offerLegacyPayload);
@@ -71,7 +72,7 @@ export function App({ open = openLibrary }: Readonly<{ open?: typeof openLibrary
     <div className="app">
       <div className="app-col">
         <Header />
-        <main className="panes">
+        <main className="panes" data-pane={pane}>
           {ready ? (
             <>
               <Sidebar />

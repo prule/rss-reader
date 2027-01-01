@@ -1,6 +1,7 @@
 // Lucide icons at stroke-width 1.5, per the Industry design system.
 import {
   Bookmark,
+  ChevronLeft,
   ChevronRight,
   Circle,
   Download,
@@ -29,6 +30,7 @@ export const IconFeed = (p: { size?: number }) => <Rss size={p.size ?? 14} {...d
 export const IconChevron = (p: { size?: number }) => (
   <ChevronRight size={p.size ?? 12} {...defaults} />
 );
+export const IconBack = (p: { size?: number }) => <ChevronLeft size={p.size ?? 16} {...defaults} />;
 export const IconRename = (p: { size?: number }) => <Pencil size={p.size ?? 13} {...defaults} />;
 export const IconDelete = (p: { size?: number }) => <Trash2 size={p.size ?? 13} {...defaults} />;
 export const IconNewFolder = (p: { size?: number }) => (

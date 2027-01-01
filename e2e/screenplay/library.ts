@@ -53,9 +53,9 @@ export async function nativePage(actor: UsesAbilities & AnswersQuestions): Promi
   return await page.nativePage();
 }
 
-/** The entry list renders only once the app has opened its database. */
+/** The entry list renders only once the app has opened its database; a phone starts on another pane. */
 async function libraryReady(page: Page): Promise<void> {
-  await page.locator('.list-scroll').waitFor();
+  await page.locator('.list-scroll').waitFor({ state: 'attached' });
 }
 
 /** Reload the app and wait for its library, so the next check cannot run too early. */

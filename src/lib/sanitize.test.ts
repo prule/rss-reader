@@ -27,6 +27,11 @@ describe('sanitizeHtml', () => {
     expect(clean).toContain('rel="noopener noreferrer"');
   });
 
+  it('lets a keyboard reach code and tables, which may scroll', () => {
+    expect(sanitizeHtml('<pre>x</pre>')).toBe('<pre tabindex="0">x</pre>');
+    expect(sanitizeHtml('<table></table>')).toContain('tabindex="0"');
+  });
+
   it('toSnippet strips tags and truncates', () => {
     expect(toSnippet('<p>Hello <b>world</b></p>')).toBe('Hello world');
     const long = '<p>' + 'a'.repeat(500) + '</p>';
