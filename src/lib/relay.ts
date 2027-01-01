@@ -28,11 +28,17 @@ export interface Relay {
   fetchFeedText: (feedUrl: string) => Promise<string>;
 }
 
+/** The relay only fetches https, so upgrade an http address and complete one typed without a scheme. */
+function toHttps(address: string): string {
+  const url = address.trim().replace(/^http:\/\//i, 'https://');
+  return /^[a-z][a-z\d+.-]*:\/\//i.test(url) ? url : `https://${url}`;
+}
+
 /** Send one request to the relay. Any failure is thrown as a FeedFetchError. */
 async function request(mode: 'discover' | 'url', target: string): Promise<Response> {
   let res: Response;
   try {
-    res = await fetch(`${RELAY_BASE}?${mode}=${encodeURIComponent(target)}`);
+    res = await fetch(`${RELAY_BASE}?${mode}=${encodeURIComponent(toHttps(target))}`);
   } catch {
     throw new FeedFetchError('Could not reach the relay', 'relay-error');
   }

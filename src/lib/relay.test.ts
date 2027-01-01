@@ -38,6 +38,25 @@ describe('discoverFeeds', () => {
 describe.each([
   ['fetchFeedText', fetchFeedText],
   ['discoverFeeds', discoverFeeds],
+])('%s address', (_name, request) => {
+  it.each([
+    ['http://x.example/feed', 'https://x.example/feed'],
+    ['HTTP://x.example/feed', 'https://x.example/feed'],
+    [' x.example/feed?to=http://y.example ', 'https://x.example/feed?to=http://y.example'],
+    ['x.example:8443/feed', 'https://x.example:8443/feed'],
+    ['https://x.example/feed', 'https://x.example/feed'],
+    ['ftp://x.example/feed', 'ftp://x.example/feed'],
+  ])('asks the relay for %s as %s', async (address, asked) => {
+    const fetch = network(json(200, {}));
+    await request(address);
+    const sent = new URL(fetch.mock.calls[0]?.[0] ?? '', 'https://app.example');
+    expect([...sent.searchParams.values()]).toEqual([asked]);
+  });
+});
+
+describe.each([
+  ['fetchFeedText', fetchFeedText],
+  ['discoverFeeds', discoverFeeds],
 ])('%s failures', (_name, request) => {
   it('reports a relay that cannot be reached', async () => {
     network(async () => {

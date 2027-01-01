@@ -45,6 +45,20 @@ The system SHALL fetch each subscribed feed's document and parse both RSS and At
 - **THEN** no entries are added or removed for that feed
 - **AND** the failure is surfaced to the user via the status/toast area
 
+### Requirement: Feed addresses are fetched over https
+
+The system SHALL request every feed and site address over `https`, upgrading an `http` address and completing one that has no scheme, whether it was just typed or saved earlier. The saved address SHALL NOT be changed.
+
+#### Scenario: Saved http feed refreshes
+
+- **WHEN** a feed saved with an `http` address is refreshed
+- **THEN** the `https` form of that address is requested
+
+#### Scenario: Address typed without a scheme
+
+- **WHEN** the user adds a feed by typing an address such as `techcrunch.com`
+- **THEN** the `https` form of that address is requested
+
 ### Requirement: Deduplicate entries across refreshes
 
 The system SHALL identify each item by a stable identity (the item's guid/id, or its link, or a content hash when neither is present) and MUST NOT create duplicate entries for an item already stored for that feed.
