@@ -557,6 +557,13 @@ a:hover {
 .info-dialog::backdrop {
   background: color-mix(in srgb, var(--color-text) 32%, transparent);
 }
+.delete-detail {
+  min-height: 3lh; /* keeps the buttons still while the entries are counted */
+  overflow-wrap: anywhere;
+}
+.dialog-actions.delete-actions {
+  justify-content: space-between;
+}
 .about-list {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -794,6 +801,7 @@ a:hover {
 @media (hover: none) {
   .side-row,
   .tree-row {
+    flex: none; /* a long list must scroll, not squash its rows */
     height: 44px;
   }
   .tree-chev {

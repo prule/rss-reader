@@ -40,6 +40,11 @@ export function useUnreadFor(nodes: LibraryNode[], id: string): number {
   return useLiveQuery(() => repo.countUnreadIn(feedIds), [key]) ?? 0;
 }
 
+/** What deleting a feed would take with it. `undefined` until it is counted. */
+export function useHeldBy(feedId: string) {
+  return useLiveQuery(() => repo.countHeldBy(feedId), [feedId]);
+}
+
 /** Filtered entry count for a single feed — drives the Filtered tab badge. */
 export function useFilteredCountFor(feedId: string | null): number {
   return (

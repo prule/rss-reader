@@ -114,3 +114,22 @@ export const RescueDialog = {
       'the Discard button',
     ),
 };
+
+export const DeleteFeed = {
+  buttonOn: (name: string) =>
+    PageElement.located(By.css(`button[aria-label="Delete ${name}"]`)).describedAs(
+      `the Delete button on ${name}`,
+    ),
+  dialog: () =>
+    PageElement.located(By.css('dialog[aria-label="Delete this feed?"]')).describedAs(
+      'the question before deleting a feed',
+    ),
+  cancelButton: () =>
+    PageElement.located(By.cssContainingText('dialog[open] button', 'Cancel')).describedAs(
+      'the Cancel button',
+    ),
+  confirmButton: () =>
+    PageElement.located(By.cssContainingText('dialog[open] button', 'Delete feed')).describedAs(
+      'the Delete feed button',
+    ),
+};

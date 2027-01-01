@@ -1,9 +1,10 @@
-import type { DragEvent } from 'react';
+import { useState, type DragEvent } from 'react';
 import { useStore } from '../store/store';
 import { flatten } from '../store/selectors';
 import { useCounts, useNodes, useUnreadFor } from '../hooks/useLibrary';
 import * as actions from '../store/actions';
 import type { LibraryNode } from '../types';
+import { DeleteFeedDialog } from './DeleteFeedDialog';
 import {
   IconAll,
   IconBookmark,
@@ -25,6 +26,13 @@ export function Sidebar() {
   const nodes = useNodes() ?? [];
   const counts = useCounts();
   const rows = flatten(nodes);
+  const [deleting, setDeleting] = useState<LibraryNode | null>(null);
+
+  // Only a feed takes entries with it; a folder's contents move up a level.
+  const requestDelete = (n: LibraryNode) => {
+    if (n.type === 'feed') setDeleting(n);
+    else void actions.deleteNode(n.id);
+  };
 
   const dragData = (e: DragEvent) => e.dataTransfer.getData('text/plain') || s.dragId;
 
@@ -76,7 +84,14 @@ export function Sidebar() {
       </div>
 
       {rows.map(({ node: n, depth }) => (
-        <TreeRow key={n.id} node={n} depth={depth} nodes={nodes} dragData={dragData} />
+        <TreeRow
+          key={n.id}
+          node={n}
+          depth={depth}
+          nodes={nodes}
+          dragData={dragData}
+          onDelete={requestDelete}
+        />
       ))}
 
       <div
@@ -90,6 +105,8 @@ export function Sidebar() {
           void actions.moveNode(nodes, dragData(e), null);
         }}
       />
+
+      {deleting && <DeleteFeedDialog feed={deleting} onClose={() => setDeleting(null)} />}
     </nav>
   );
 }
@@ -99,10 +116,49 @@ interface TreeRowProps {
   depth: number;
   nodes: LibraryNode[];
   dragData: (e: DragEvent) => string | null;
+  onDelete: (node: LibraryNode) => void;
+}
+
+function rowBackground(selected: boolean, dropping: boolean, hovered: boolean): string {
+  if (selected) return SEL_BG;
+  if (dropping) return DROP_BG;
+  return hovered ? HOVER_BG : 'transparent';
+}
+
+/** A node's arrow, which only a folder uses, and its icon. */
+function NodeMark({ node: n }: Readonly<{ node: LibraryNode }>) {
+  return (
+    <>
+      <span
+        className="tree-chev"
+        data-testid={`chev-${n.id}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (n.type === 'folder') void actions.toggleCollapse(n.id);
+        }}
+        style={{
+          color: n.type === 'folder' ? MUTED : 'transparent',
+          transform: n.type === 'folder' && !n.collapsed ? 'rotate(90deg)' : 'rotate(0deg)',
+        }}
+      >
+        <IconChevron />
+      </span>
+
+      {n.type === 'folder' ? (
+        <span style={{ display: 'flex', color: 'var(--color-accent-700)', flex: 'none' }}>
+          <IconFolder />
+        </span>
+      ) : (
+        <span style={{ display: 'flex', color: MUTED, flex: 'none' }}>
+          <IconFeed />
+        </span>
+      )}
+    </>
+  );
 }
 
 /** One tree row. Split out so each row's unread badge is its own live query. */
-function TreeRow({ node: n, depth, nodes, dragData }: TreeRowProps) {
+function TreeRow({ node: n, depth, nodes, dragData, onDelete }: Readonly<TreeRowProps>) {
   const s = useStore();
   const unread = useUnreadFor(nodes, n.id);
   const selected =
@@ -110,7 +166,7 @@ function TreeRow({ node: n, depth, nodes, dragData }: TreeRowProps) {
     (s.sel.kind === 'filtered' && s.sel.feedId === n.id);
   const hovered = s.hoverId === n.id;
   const renaming = s.renamingId === n.id;
-  const bg = selected ? SEL_BG : s.dropId === n.id ? DROP_BG : hovered ? HOVER_BG : 'transparent';
+  const bg = rowBackground(selected, s.dropId === n.id, hovered);
 
   return (
     <div
@@ -143,30 +199,7 @@ function TreeRow({ node: n, depth, nodes, dragData }: TreeRowProps) {
         opacity: s.dragId === n.id ? 0.4 : 1,
       }}
     >
-      <span
-        className="tree-chev"
-        data-testid={`chev-${n.id}`}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (n.type === 'folder') void actions.toggleCollapse(n.id);
-        }}
-        style={{
-          color: n.type === 'folder' ? MUTED : 'transparent',
-          transform: n.type === 'folder' && !n.collapsed ? 'rotate(90deg)' : 'rotate(0deg)',
-        }}
-      >
-        <IconChevron />
-      </span>
-
-      {n.type === 'folder' ? (
-        <span style={{ display: 'flex', color: 'var(--color-accent-700)', flex: 'none' }}>
-          <IconFolder />
-        </span>
-      ) : (
-        <span style={{ display: 'flex', color: MUTED, flex: 'none' }}>
-          <IconFeed />
-        </span>
-      )}
+      <NodeMark node={n} />
 
       {renaming ? (
         <input
@@ -207,7 +240,7 @@ function TreeRow({ node: n, depth, nodes, dragData }: TreeRowProps) {
           aria-label={`Delete ${n.name}`}
           onClick={(e) => {
             e.stopPropagation();
-            void actions.deleteNode(n.id);
+            onDelete(n);
           }}
         >
           <IconDelete />
