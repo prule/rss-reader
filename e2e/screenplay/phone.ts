@@ -17,10 +17,6 @@ export const PhoneView = {
     PageElement.located(By.css(`button[aria-label="Rename ${name}"]`)).describedAs(
       `the Rename button on ${name}`,
     ),
-  deleteButton: (name: string) =>
-    PageElement.located(By.css(`button[aria-label="Delete ${name}"]`)).describedAs(
-      `the Delete button on ${name}`,
-    ),
 };
 
 /** Every visible control or piece of text that sticks out past either side of the screen. */
@@ -96,4 +92,15 @@ export const TapTheRightSideOf = (nodeId: string) =>
     if (!box) throw new Error(`the row ${nodeId} is not on screen`);
     // Every spot a hidden button could be under, short of the row's end.
     await row.tap({ position: { x: box.width - 34, y: box.height / 2 } });
+  });
+
+/** Two quick taps on one spot of the screen: the second lands on whatever the first opened. */
+export const DoubleTapDeleteOn = (name: string) =>
+  Interaction.where(`#actor double-taps Delete on ${name}`, async (actor) => {
+    const page = await nativePage(actor);
+    const box = await page.locator(`button[aria-label="Delete ${name}"]`).boundingBox();
+    if (!box) throw new Error(`Delete on ${name} is not on screen`);
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.touchscreen.tap(x, y);
+    await page.touchscreen.tap(x, y);
   });

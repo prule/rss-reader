@@ -6,6 +6,7 @@ import { AppInfo } from './screenplay/appInfo';
 import { ReloadLibrary, SeedLibrary, type SeedLibraryData } from './screenplay/library';
 import {
   CheckTheScreen,
+  DoubleTapDeleteOn,
   PhoneView,
   ScrollDown,
   ScrollPosition,
@@ -13,7 +14,7 @@ import {
   VisiblePanes,
 } from './screenplay/phone';
 import { describe, expect, it, test } from './screenplay/serenity';
-import { AddFeedDialog, LibraryView } from './screenplay/views';
+import { AddFeedDialog, DeleteFeed, LibraryView } from './screenplay/views';
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
 
@@ -108,7 +109,13 @@ describe('Reading on a phone', () => {
       Wait.until(LibraryView.treeNamed('Packets'), isVisible()),
       CheckTheScreen.fits(),
 
-      Click.on(PhoneView.deleteButton('Packets')),
+      // The question opens where the finger is; a second tap must not answer it.
+      DoubleTapDeleteOn('Packets'),
+      Ensure.that(LibraryView.treeNamed('Packets'), isPresent()),
+      Wait.until(DeleteFeed.dialog(), isVisible()),
+      CheckTheScreen.fits(),
+      CheckAccessibility.ofTheScreen(),
+      Click.on(DeleteFeed.confirmButton()),
       Wait.until(LibraryView.treeNamed('Packets'), not(isPresent())),
     );
     expect(await actor.answer(VisiblePanes)).toEqual(['Library']);

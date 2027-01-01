@@ -1,26 +1,7 @@
-import { useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { sendFeedback } from '../lib/feedback';
 import { useStore } from '../store/store';
-
-interface InfoDialogProps {
-  dialog: RefObject<HTMLDialogElement>;
-  title: string;
-  children: ReactNode;
-}
-
-/** A native modal: the browser traps focus, closes on Escape and returns focus. */
-function InfoDialog({ dialog, title, children }: Readonly<InfoDialogProps>) {
-  return (
-    <dialog ref={dialog} className="dialog blueprint info-dialog" aria-label={title}>
-      <i className="corner tl" />
-      <i className="corner tr" />
-      <i className="corner bl" />
-      <i className="corner br" />
-      <h2>{title}</h2>
-      {children}
-    </dialog>
-  );
-}
+import { InfoDialog } from './InfoDialog';
 
 /** The About and Send feedback items, with their dialogs. */
 export function AppInfo({ send = sendFeedback }: Readonly<{ send?: typeof sendFeedback }>) {

@@ -147,6 +147,21 @@ export async function deleteNode(id: string, database: LibraryDb = db): Promise<
   });
 }
 
+/** What deleting a feed takes with it, filtered entries included. */
+export async function countHeldBy(
+  feedId: string,
+  database: LibraryDb = db,
+): Promise<{ entries: number; marked: number }> {
+  const held = () => database.entries.where('feedId').equals(feedId);
+  const [entries, marked] = await Promise.all([
+    held().count(),
+    held()
+      .filter((r) => r.marked === 1)
+      .count(),
+  ]);
+  return { entries, marked };
+}
+
 // ---------------------------------------------------------------------------
 // Entry queries
 // ---------------------------------------------------------------------------
