@@ -12,7 +12,7 @@
 
 | #    | Outcome                                                       | Status | PR          |
 | ---- | ------------------------------------------------------------- | ------ | ----------- |
-| B-1  | Deleting a feed never loses entries by accident               | Done   | #33         |
+| B-1  | Deleting a feed never loses entries by accident               | Done   | #34         |
 | B-2  | Importing a file never wipes the library by accident          | To do  |             |
 | B-13 | Known vulnerabilities and broken journeys cannot reach `main` | Done   | #23         |
 | B-14 | A slow or malformed reply never leaves the reader stuck       | To do  |             |
