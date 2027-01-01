@@ -119,6 +119,44 @@ interface TreeRowProps {
   onDelete: (node: LibraryNode) => void;
 }
 
+function rowBackground(selected: boolean, dropping: boolean, hovered: boolean): string {
+  if (selected) return SEL_BG;
+  if (dropping) return DROP_BG;
+  return hovered ? HOVER_BG : 'transparent';
+}
+
+/** A node's arrow, which only a folder uses, and its icon. */
+function NodeMark({ node: n }: Readonly<{ node: LibraryNode }>) {
+  return (
+    <>
+      <span
+        className="tree-chev"
+        data-testid={`chev-${n.id}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (n.type === 'folder') void actions.toggleCollapse(n.id);
+        }}
+        style={{
+          color: n.type === 'folder' ? MUTED : 'transparent',
+          transform: n.type === 'folder' && !n.collapsed ? 'rotate(90deg)' : 'rotate(0deg)',
+        }}
+      >
+        <IconChevron />
+      </span>
+
+      {n.type === 'folder' ? (
+        <span style={{ display: 'flex', color: 'var(--color-accent-700)', flex: 'none' }}>
+          <IconFolder />
+        </span>
+      ) : (
+        <span style={{ display: 'flex', color: MUTED, flex: 'none' }}>
+          <IconFeed />
+        </span>
+      )}
+    </>
+  );
+}
+
 /** One tree row. Split out so each row's unread badge is its own live query. */
 function TreeRow({ node: n, depth, nodes, dragData, onDelete }: Readonly<TreeRowProps>) {
   const s = useStore();
@@ -128,7 +166,7 @@ function TreeRow({ node: n, depth, nodes, dragData, onDelete }: Readonly<TreeRow
     (s.sel.kind === 'filtered' && s.sel.feedId === n.id);
   const hovered = s.hoverId === n.id;
   const renaming = s.renamingId === n.id;
-  const bg = selected ? SEL_BG : s.dropId === n.id ? DROP_BG : hovered ? HOVER_BG : 'transparent';
+  const bg = rowBackground(selected, s.dropId === n.id, hovered);
 
   return (
     <div
@@ -161,30 +199,7 @@ function TreeRow({ node: n, depth, nodes, dragData, onDelete }: Readonly<TreeRow
         opacity: s.dragId === n.id ? 0.4 : 1,
       }}
     >
-      <span
-        className="tree-chev"
-        data-testid={`chev-${n.id}`}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (n.type === 'folder') void actions.toggleCollapse(n.id);
-        }}
-        style={{
-          color: n.type === 'folder' ? MUTED : 'transparent',
-          transform: n.type === 'folder' && !n.collapsed ? 'rotate(90deg)' : 'rotate(0deg)',
-        }}
-      >
-        <IconChevron />
-      </span>
-
-      {n.type === 'folder' ? (
-        <span style={{ display: 'flex', color: 'var(--color-accent-700)', flex: 'none' }}>
-          <IconFolder />
-        </span>
-      ) : (
-        <span style={{ display: 'flex', color: MUTED, flex: 'none' }}>
-          <IconFeed />
-        </span>
-      )}
+      <NodeMark node={n} />
 
       {renaming ? (
         <input
