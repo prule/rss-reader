@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/prule/rss-reader/compare/v0.3.0...v0.4.0) (2027-01-01)
+
+
+### Features
+
+* make the reader usable on a phone (B-5) ([#26](https://github.com/prule/rss-reader/issues/26)) ([b5d29e6](https://github.com/prule/rss-reader/commit/b5d29e6380741651d7e45c3c05bcab1e036c45af))
+
 ## [0.3.0](https://github.com/prule/rss-reader/compare/v0.2.0...v0.3.0) (2026-12-31)
 
 
