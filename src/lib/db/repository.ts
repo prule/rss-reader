@@ -565,6 +565,18 @@ export async function mergeFeedItems(
 // Whole-library reads and writes
 // ---------------------------------------------------------------------------
 
+/** What replacing the library takes with it, filtered entries included. */
+export async function countLibrary(
+  database: LibraryDb = db,
+): Promise<{ feeds: number; entries: number; marked: number }> {
+  const [feeds, entries, marked] = await Promise.all([
+    database.nodes.filter((n) => n.type === 'feed').count(),
+    database.entries.count(),
+    countMarked(database),
+  ]);
+  return { feeds, entries, marked };
+}
+
 /** The whole library, for export. */
 export async function readLibrary(database: LibraryDb = db): Promise<LibraryData> {
   const [nodes, rows] = await Promise.all([database.nodes.toArray(), database.entries.toArray()]);

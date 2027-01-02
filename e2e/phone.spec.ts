@@ -3,7 +3,12 @@ import { Wait } from '@serenity-js/core';
 import { Click, Enter, isVisible, Key, Navigate, Press } from '@serenity-js/web';
 import { CheckAccessibility } from './screenplay/accessibility';
 import { AppInfo } from './screenplay/appInfo';
-import { ReloadLibrary, SeedLibrary, type SeedLibraryData } from './screenplay/library';
+import {
+  ChooseFileToImport,
+  ReloadLibrary,
+  SeedLibrary,
+  type SeedLibraryData,
+} from './screenplay/library';
 import {
   CheckTheScreen,
   DoubleTapDeleteOn,
@@ -14,7 +19,7 @@ import {
   VisiblePanes,
 } from './screenplay/phone';
 import { describe, expect, it, test } from './screenplay/serenity';
-import { AddFeedDialog, DeleteFeed, LibraryView } from './screenplay/views';
+import { AddFeedDialog, DeleteFeed, ImportFile, LibraryView } from './screenplay/views';
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
 
@@ -132,6 +137,10 @@ describe('Reading on a phone', () => {
       Press.the(Key.Escape),
       Click.on(AddFeedDialog.openButton()),
       Ensure.that(AddFeedDialog.urlField(), isVisible()),
+      CheckTheScreen.fits(),
+      Press.the(Key.Escape),
+      ChooseFileToImport.holding(SEED),
+      Wait.until(ImportFile.question(), isVisible()),
       CheckTheScreen.fits(),
       Press.the(Key.Escape),
 

@@ -152,6 +152,19 @@ export const ScrollEntryList = {
     }),
 };
 
+/** Choose a JSON file in the Import control. The app asks before it imports it. */
+export const ChooseFileToImport = {
+  holding: (payload: unknown): Interaction =>
+    Interaction.where(`#actor chooses a file to import`, async (actor) => {
+      const page = await nativePage(actor);
+      await page.setInputFiles('input[type="file"]', {
+        name: 'backup.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(payload)),
+      });
+    }),
+};
+
 /**
  * Take the rescue download and hand it straight back through the ordinary Import
  * control — the path a real user would follow to restore the rescued file.

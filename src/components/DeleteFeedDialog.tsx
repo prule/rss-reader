@@ -1,9 +1,9 @@
 import { useHeldBy } from '../hooks/useLibrary';
 import * as actions from '../store/actions';
 import type { LibraryNode } from '../types';
+import { entries } from '../lib/counts';
 import { ConfirmDialog } from './ConfirmDialog';
-
-const entries = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`;
+import { IncludingBookmarks } from './IncludingBookmarks';
 
 interface DeleteFeedDialogProps {
   feed: LibraryNode;
@@ -25,13 +25,7 @@ export function DeleteFeedDialog({ feed, onClose }: Readonly<DeleteFeedDialogPro
       {held && (
         <>
           This deletes <strong>{feed.name}</strong> and its {entries(held.entries)}
-          {held.marked > 0 && (
-            <>
-              , including <strong>{held.marked} bookmarked</strong>{' '}
-              {held.marked === 1 ? 'entry' : 'entries'}
-            </>
-          )}
-          . It can’t be undone.
+          <IncludingBookmarks marked={held.marked} />. It can’t be undone.
         </>
       )}
     </ConfirmDialog>

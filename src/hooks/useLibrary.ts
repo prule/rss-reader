@@ -45,6 +45,11 @@ export function useHeldBy(feedId: string) {
   return useLiveQuery(() => repo.countHeldBy(feedId), [feedId]);
 }
 
+/** What an import would replace. `undefined` until it is counted. */
+export function useLibrarySize() {
+  return useLiveQuery(() => repo.countLibrary(), []);
+}
+
 /** Filtered entry count for a single feed — drives the Filtered tab badge. */
 export function useFilteredCountFor(feedId: string | null): number {
   return (

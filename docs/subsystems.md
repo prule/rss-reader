@@ -14,6 +14,8 @@ Built once and shared. Use these instead of writing another; if you add one, add
 | Requests to the relay       | `lib/relay.ts`                                  | `fetchFeedText` and `discoverFeeds`. Every failure is a `FeedFetchError` with a `kind`           |
 | Adding and refreshing feeds | `lib/feeds.ts`                                  | Fetches, parses, filters and stores. Pass `FeedDeps` in tests to replace the relay and the clock |
 | Untrusted feed content      | `sanitizeHtml` and `httpUrl`, `lib/sanitize.ts` | All HTML from a feed goes through the first before display, and every link through the second    |
+| Imported files              | `readImport` in `lib/importers.ts`              | Checks a whole JSON or CSV file. Returns its library, or the reason to show the reader           |
+| Asking before a loss        | `components/ConfirmDialog.tsx`                  | For anything that can't be undone. Say what will go as its children                              |
 | New IDs                     | `makeId` in `lib/id.ts`                         | Takes a prefix and the current time                                                              |
 | Feedback to the developer   | `sendFeedback` in `lib/feedback.ts`             | The only request the app makes to anything but the relay                                         |
 
