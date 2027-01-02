@@ -557,11 +557,11 @@ a:hover {
 .info-dialog::backdrop {
   background: color-mix(in srgb, var(--color-text) 32%, transparent);
 }
-.delete-detail {
+.confirm-detail {
   min-height: 3lh; /* keeps the buttons still while the entries are counted */
   overflow-wrap: anywhere;
 }
-.dialog-actions.delete-actions {
+.dialog-actions.confirm-actions {
   justify-content: space-between;
 }
 .about-list {

@@ -11,7 +11,7 @@ import {
   SeedLibrary,
   StoredEntries,
 } from './screenplay/library';
-import { LibraryView, RescueDialog } from './screenplay/views';
+import { ImportFile, LibraryView, RescueDialog } from './screenplay/views';
 
 // A library exactly as the retired localStorage build left it.
 const LEGACY = {
@@ -61,6 +61,7 @@ describe('A library left by the pre-database build', () => {
 
       // Take the download and hand it back through Import.
       RescueBackup.downloadAndReimport(),
+      Click.on(ImportFile.replaceButton()),
 
       // The library is restored, with its bookmark intact.
       Wait.until(StoredEntries.count(), equals(1)),

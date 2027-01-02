@@ -133,3 +133,26 @@ export const DeleteFeed = {
       'the Delete feed button',
     ),
 };
+
+export const ImportFile = {
+  question: () =>
+    PageElement.located(By.css('dialog[aria-label="Replace your library?"]')).describedAs(
+      'the question before an import',
+    ),
+  refusal: () =>
+    PageElement.located(By.css('dialog[aria-label="This file can’t be imported"]')).describedAs(
+      'the reason a file was refused',
+    ),
+  cancelButton: () =>
+    PageElement.located(By.cssContainingText('dialog[open] button', 'Cancel')).describedAs(
+      'the Cancel button',
+    ),
+  replaceButton: () =>
+    PageElement.located(By.cssContainingText('dialog[open] button', 'Replace library')).describedAs(
+      'the Replace library button',
+    ),
+  closeButton: () =>
+    PageElement.located(By.cssContainingText('dialog[open] button', 'Close')).describedAs(
+      'the Close button',
+    ),
+};

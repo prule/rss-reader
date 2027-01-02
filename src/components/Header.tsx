@@ -1,5 +1,5 @@
-import { useRef } from 'react';
-import type { LibraryNode } from '../types';
+import { useRef, useState } from 'react';
+import type { LibraryData, LibraryNode } from '../types';
 import { RefreshCw } from 'lucide-react';
 import { useStore } from '../store/store';
 import { ancestors, node, feedCount, selectedNodeId } from '../store/selectors';
@@ -8,7 +8,8 @@ import * as actions from '../store/actions';
 import { readLibrary } from '../lib/db/repository';
 import { refreshAll } from '../lib/feeds';
 import { buildCSV, buildJSON, download, stamp } from '../lib/exporters';
-import { fromCSV, fromJSON } from '../lib/importers';
+import { readImport, type ChosenFile } from '../lib/importers';
+import { ImportDialog } from './ImportDialog';
 import { ICON_STROKE, IconDownload, IconNewFolder, IconPlus, IconUpload } from './icons';
 
 function crumbFor(sel: ReturnType<typeof useStore.getState>['sel'], nodes: LibraryNode[]): string {
@@ -30,6 +31,7 @@ export function Header() {
   const nodes = useNodes() ?? [];
   const crumb = crumbFor(s.sel, nodes);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [chosen, setChosen] = useState<ChosenFile | null>(null);
   const hasFeeds = feedCount(nodes) > 0;
 
   // Exports read the whole library straight from the database rather than from a
@@ -44,29 +46,15 @@ export function Header() {
     download(`rss-reader-${stamp()}.csv`, 'text/csv', buildCSV(data.nodes, data.entries));
     s.say('Exported CSV');
   };
-  const onImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const onImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      void (async () => {
-        const text = String(reader.result ?? '');
-        let data;
-        try {
-          data = /\.csv$/i.test(file.name) ? fromCSV(text) : fromJSON(text);
-        } catch {
-          s.say('Could not read that file');
-          return;
-        }
-        // The write is atomic: a failure leaves the previous library untouched,
-        // and replaceLibrary reports it rather than claiming success.
-        if (await actions.replaceLibrary(data)) {
-          s.say(`Imported ${data.entries.length} entries`);
-        }
-      })();
-    };
-    reader.readAsText(file);
     e.target.value = '';
+    if (file) setChosen(await readImport(file));
+  };
+  const importChosen = async (data: LibraryData) => {
+    // The write is atomic: a failure leaves the previous library untouched,
+    // and replaceLibrary reports it rather than claiming success.
+    if (await actions.replaceLibrary(data)) s.say(`Imported ${data.entries.length} entries`);
   };
 
   return (
@@ -120,7 +108,7 @@ export function Header() {
           type="file"
           accept=".json,.csv,application/json,text/csv"
           className="hidden-file"
-          onChange={onImportFile}
+          onChange={(e) => void onImportFile(e)}
         />
         <span className="divider-v" />
         <button
@@ -140,6 +128,13 @@ export function Header() {
           Add Feed
         </button>
       </div>
+      {chosen && (
+        <ImportDialog
+          file={chosen}
+          onConfirm={(data) => void importChosen(data)}
+          onClose={() => setChosen(null)}
+        />
+      )}
     </header>
   );
 }
