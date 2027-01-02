@@ -12,4 +12,4 @@
 
 - [x] 3.1 Export and import round-trips still pass, and a file from an older build still imports
 - [x] 3.2 Look at both dialogs on a desktop and a phone
-- [ ] 3.3 `./run verify`, then `sonar-check`
+- [x] 3.3 `./run verify`, then `sonar-check`
