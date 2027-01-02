@@ -9,7 +9,7 @@ import {
   StoredEntries,
   type SeedLibraryData,
 } from './screenplay/library';
-import { describe, it } from './screenplay/serenity';
+import { describe, expect, it } from './screenplay/serenity';
 import { ImportFile, LibraryView } from './screenplay/views';
 
 const library = (feed: string, ids: string[]): SeedLibraryData => ({
@@ -68,9 +68,9 @@ describe('Importing a file', () => {
       Click.on(ImportFile.replaceButton()),
       Wait.until(LibraryView.treeNamed('Longreads'), isVisible()),
       ReloadLibrary.andWait(),
-      Ensure.that(StoredEntries.count(), equals(1)),
       Ensure.that(LibraryView.treeNamed('Longreads'), isVisible()),
     );
+    expect(await actor.answer(StoredEntries.count())).toBe(1);
   });
 
   it('refuses a damaged file, with the reason', async ({ actor }) => {
@@ -85,7 +85,7 @@ describe('Importing a file', () => {
       CheckAccessibility.ofTheScreen(),
       Click.on(ImportFile.closeButton()),
       Wait.until(ImportFile.refusal(), not(isPresent())),
-      Ensure.that(StoredEntries.count(), equals(3)),
     );
+    expect(await actor.answer(StoredEntries.count())).toBe(3);
   });
 });
